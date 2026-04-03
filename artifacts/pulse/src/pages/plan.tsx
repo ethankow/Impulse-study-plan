@@ -16,6 +16,7 @@ import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { useLocation } from "wouter";
 import {
   Check,
   Frown,
@@ -28,6 +29,9 @@ import {
   Zap,
   Brain,
   CalendarDays,
+  ChevronDown,
+  ChevronUp,
+  ListChecks,
 } from "lucide-react";
 
 const MOOD_LABELS: Record<string, { emoji: string; label: string; color: string }> = {
@@ -45,12 +49,48 @@ const DIFFICULTY_COLORS = {
   hard: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
 };
 
+function getStudySteps(task: { type: string; subject: string; title: string; durationMinutes: number; difficulty: string }): string[] {
+  if (task.type === "break") {
+    return [
+      "Step away from your desk completely",
+      "Drink a glass of water or have a snack",
+      "Do a quick stretch or short walk",
+      "Take a few deep breaths to reset",
+    ];
+  }
+  if (task.type === "wellbeing") {
+    return [
+      "Find a comfortable, quiet space",
+      "Put your phone on do not disturb",
+      "Focus on your breathing for 1–2 minutes",
+      "Reflect on one thing that went well today",
+    ];
+  }
+  const steps = [
+    `Review your notes or textbook for ${task.subject}`,
+    `Identify the key concepts related to: ${task.title}`,
+    `Work through 2–3 practice problems or examples`,
+  ];
+  if (task.difficulty === "hard") {
+    steps.push("Break the topic into smaller chunks if stuck");
+    steps.push("Try the Pomodoro method: 25 min focus, 5 min break");
+  } else if (task.difficulty === "medium") {
+    steps.push("Summarise what you've learned in your own words");
+  } else {
+    steps.push("Challenge yourself with an extension question");
+  }
+  steps.push(`After ${task.durationMinutes} mins, note any remaining questions`);
+  return steps;
+}
+
 export default function Plan() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const today = format(new Date(), "yyyy-MM-dd");
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [swappingId, setSwappingId] = useState<number | null>(null);
+  const [expandedTasks, setExpandedTasks] = useState<Set<number>>(new Set());
 
   const { data: profile, isLoading: profileLoading } = useGetProfile({ query: { retry: false } });
   const { data: todayMood } = useGetTodayMood({ query: { retry: false } });
@@ -99,7 +139,7 @@ export default function Plan() {
   };
 
   const handleRegenerate = async () => {
-    if (!todayMood) { window.location.href = "/"; return; }
+    if (!todayMood) { setLocation("/?force=1"); return; }
     setIsRegenerating(true);
     try {
       await generatePlan.mutateAsync({ data: { mood: todayMood.mood as any, date: today } });
@@ -110,6 +150,15 @@ export default function Plan() {
     } finally {
       setIsRegenerating(false);
     }
+  };
+
+  const toggleExpand = (id: number) => {
+    setExpandedTasks((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   const mood = todayMood ? MOOD_LABELS[todayMood.mood] : null;
@@ -135,7 +184,7 @@ export default function Plan() {
                 {isRegenerating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <RefreshCw className="w-4 h-4 mr-2" />}
                 Regenerate
               </Button>
-              <Button className="rounded-xl" onClick={() => (window.location.href = "/")}>
+              <Button className="rounded-xl" onClick={() => setLocation("/?force=1")}>
                 <CalendarDays className="w-4 h-4 mr-2" />
                 New check-in
               </Button>
@@ -166,7 +215,7 @@ export default function Plan() {
                   <Zap className="w-8 h-8 text-muted-foreground" />
                 </div>
                 <p className="text-muted-foreground">No plan yet — log your mood to get started.</p>
-                <Button onClick={() => (window.location.href = "/")} className="rounded-xl">Check in now</Button>
+                <Button onClick={() => setLocation("/")} className="rounded-xl">Check in now</Button>
               </div>
             ) : (
               <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -177,6 +226,8 @@ export default function Plan() {
                       const Icon = TYPE_ICONS[task.type as keyof typeof TYPE_ICONS] || BookOpen;
                       const isDone = task.status === "done";
                       const isSwapping = swappingId === task.id;
+                      const isExpanded = expandedTasks.has(task.id);
+                      const steps = getStudySteps(task as any);
                       return (
                         <motion.div
                           key={task.id}
@@ -185,37 +236,76 @@ export default function Plan() {
                           animate={{ opacity: isDone ? 0.55 : 1, y: 0 }}
                           exit={{ opacity: 0, x: -80, height: 0 }}
                           transition={{ delay: index * 0.04, duration: 0.25 }}
-                          className={`rounded-2xl border bg-card p-5 transition-all ${isDone ? "border-green-200 dark:border-green-800/50" : "border-border"}`}
+                          className={`rounded-2xl border bg-card transition-all ${isDone ? "border-green-200 dark:border-green-800/50" : "border-border"}`}
                         >
-                          <div className="flex items-start gap-4">
-                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${task.type === "study" ? "bg-primary/10" : task.type === "break" ? "bg-amber-100 dark:bg-amber-900/30" : "bg-rose-100 dark:bg-rose-900/30"}`}>
-                              <Icon className={`w-5 h-5 ${task.type === "study" ? "text-primary" : task.type === "break" ? "text-amber-600 dark:text-amber-400" : "text-rose-500"}`} />
+                          <div className="p-5">
+                            <div className="flex items-start gap-4">
+                              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${task.type === "study" ? "bg-primary/10" : task.type === "break" ? "bg-amber-100 dark:bg-amber-900/30" : "bg-rose-100 dark:bg-rose-900/30"}`}>
+                                <Icon className={`w-5 h-5 ${task.type === "study" ? "text-primary" : task.type === "break" ? "text-amber-600 dark:text-amber-400" : "text-rose-500"}`} />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap mb-1">
+                                  <h3 className={`font-semibold text-base ${isDone ? "line-through text-muted-foreground" : ""}`}>{task.title}</h3>
+                                  {isDone && <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center"><Check className="w-3 h-3 text-white" /></motion.div>}
+                                </div>
+                                <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
+                                  <span>{task.subject}</span>
+                                  <span className="opacity-40">·</span>
+                                  <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{task.durationMinutes}m</span>
+                                  <Badge variant="outline" className={`text-xs px-2 py-0 rounded-full ${DIFFICULTY_COLORS[task.difficulty as keyof typeof DIFFICULTY_COLORS]}`}>{task.difficulty}</Badge>
+                                </div>
+                                {task.description && <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{task.description}</p>}
+                              </div>
+                              <div className="flex flex-col gap-2 shrink-0 items-end">
+                                {!isDone && (
+                                  <div className="flex gap-2">
+                                    <Button size="sm" className="rounded-xl bg-green-500 hover:bg-green-600 text-white border-0" onClick={() => handleDone(task.id)} disabled={updateStatus.isPending}>
+                                      <Check className="w-4 h-4 mr-1" /> Done
+                                    </Button>
+                                    <Button size="sm" variant="outline" className="rounded-xl" onClick={() => handleTooHard(task.id)} disabled={isSwapping}>
+                                      {isSwapping ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Frown className="w-4 h-4 mr-1" />}
+                                      Too Hard
+                                    </Button>
+                                  </div>
+                                )}
+                                <button
+                                  onClick={() => toggleExpand(task.id)}
+                                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded-lg hover:bg-muted"
+                                >
+                                  <ListChecks className="w-3.5 h-3.5" />
+                                  {isExpanded ? "Hide steps" : "How to do this"}
+                                  {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                                </button>
+                              </div>
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap mb-1">
-                                <h3 className={`font-semibold text-base ${isDone ? "line-through text-muted-foreground" : ""}`}>{task.title}</h3>
-                                {isDone && <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center"><Check className="w-3 h-3 text-white" /></motion.div>}
-                              </div>
-                              <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
-                                <span>{task.subject}</span>
-                                <span className="opacity-40">·</span>
-                                <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{task.durationMinutes}m</span>
-                                <Badge variant="outline" className={`text-xs px-2 py-0 rounded-full ${DIFFICULTY_COLORS[task.difficulty as keyof typeof DIFFICULTY_COLORS]}`}>{task.difficulty}</Badge>
-                              </div>
-                              {task.description && <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{task.description}</p>}
-                            </div>
-                            {!isDone && (
-                              <div className="flex gap-2 shrink-0">
-                                <Button size="sm" className="rounded-xl bg-green-500 hover:bg-green-600 text-white border-0" onClick={() => handleDone(task.id)} disabled={updateStatus.isPending}>
-                                  <Check className="w-4 h-4 mr-1" /> Done
-                                </Button>
-                                <Button size="sm" variant="outline" className="rounded-xl" onClick={() => handleTooHard(task.id)} disabled={isSwapping}>
-                                  {isSwapping ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Frown className="w-4 h-4 mr-1" />}
-                                  Too Hard
-                                </Button>
-                              </div>
-                            )}
                           </div>
+
+                          {/* Expandable steps */}
+                          <AnimatePresence>
+                            {isExpanded && (
+                              <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: "auto", opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: 0.2 }}
+                                className="overflow-hidden"
+                              >
+                                <div className="px-5 pb-5 pt-0 border-t border-border mt-0">
+                                  <div className="mt-4 space-y-2">
+                                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Step-by-step guide</p>
+                                    {steps.map((step, i) => (
+                                      <div key={i} className="flex items-start gap-3">
+                                        <div className="w-5 h-5 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 text-[10px] font-bold mt-0.5">
+                                          {i + 1}
+                                        </div>
+                                        <p className="text-sm text-foreground leading-relaxed">{step}</p>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </motion.div>
                       );
                     })}
@@ -241,7 +331,7 @@ export default function Plan() {
                       <div className="text-3xl">🎉</div>
                       <p className="font-semibold text-green-800 dark:text-green-200">All tasks complete!</p>
                       <p className="text-sm text-green-700 dark:text-green-300">Great work. How are you feeling now?</p>
-                      <Button className="w-full rounded-xl" onClick={() => (window.location.href = "/")}>
+                      <Button className="w-full rounded-xl" onClick={() => setLocation("/?force=1")}>
                         Log end-of-day mood
                       </Button>
                     </motion.div>

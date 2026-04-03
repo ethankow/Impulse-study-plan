@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { CalendarDays, MessageSquare, BarChart2, CheckSquare, Zap, Sun, Moon } from "lucide-react";
+import { CalendarDays, MessageSquare, BarChart2, CheckSquare, Zap, Sun, Moon, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { href: "/coach", icon: MessageSquare, label: "AI Coach" },
   { href: "/progress", icon: BarChart2, label: "Progress" },
   { href: "/habits", icon: CheckSquare, label: "Habits" },
+  { href: "/settings", icon: Settings, label: "Settings" },
 ];
 
 export function SidebarNav() {

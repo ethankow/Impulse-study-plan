@@ -21,12 +21,13 @@ Pulse is an AI-powered student productivity and well-being app. It adapts to a s
 
 ## App Features
 
-1. **Onboarding**: Multi-step form capturing name, level, subjects, goals, deadlines, study hours
-2. **Mood Check-In**: Daily full-screen mood selection (5 options) with instant plan generation
-3. **Daily Plan**: AI-generated micro-habit task cards with Done/Too Hard actions
+1. **Onboarding**: Multi-step form with back navigation, captures name, level, subjects (with custom "other" subject input), goals, deadlines, study hours
+2. **Mood Check-In**: Daily full-screen mood selection (5 options) with instant plan generation; supports forced re-check-in via `/?force=1`
+3. **Daily Plan**: AI-generated task cards with Done/Too Hard actions; expandable step-by-step guidance per task; "New check-in" and "Log end-of-day mood" buttons regenerate the plan
 4. **AI Coach**: Conversational chat powered by Claude with student-aware context
-5. **Progress Dashboard**: Charts for mood patterns, task consistency, streak, habit rate
+5. **Progress Dashboard**: Gradient motivational quotes banner, charts for mood patterns, task consistency, streak, habit rate, plus quote wall
 6. **Habit Tracker**: Daily habit checklist with completion tracking
+7. **Settings**: Edit education system, academic level, subjects (including custom), daily study hours, and manage deadlines with a calendar picker
 
 ## Data Models
 

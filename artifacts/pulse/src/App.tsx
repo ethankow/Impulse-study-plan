@@ -10,6 +10,7 @@ import Plan from "@/pages/plan";
 import Coach from "@/pages/coach";
 import Progress from "@/pages/progress";
 import Habits from "@/pages/habits";
+import Settings from "@/pages/settings";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -29,6 +30,7 @@ function Router() {
       <Route path="/coach" component={Coach} />
       <Route path="/progress" component={Progress} />
       <Route path="/habits" component={Habits} />
+      <Route path="/settings" component={Settings} />
       <Route component={NotFound} />
     </Switch>
   );

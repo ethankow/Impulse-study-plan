@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
-import { CalendarDays, Check, ChevronRight, Plus, Zap, X } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Plus, Zap, X } from "lucide-react";
 import { format } from "date-fns";
 
 const LEVELS = ["Primary", "Lower Secondary", "Upper Secondary", "Pre-University", "University", "Professional"];
@@ -36,12 +36,21 @@ export default function Onboarding() {
   const [goalInput, setGoalInput] = useState("");
   const [deadlineInput, setDeadlineInput] = useState("");
   const [deadlineDate, setDeadlineDate] = useState<Date | undefined>(undefined);
+  const [otherSubjectInput, setOtherSubjectInput] = useState("");
 
   const createProfile = useCreateProfile();
   const subjectChoices = useMemo(() => (educationSystem ? SYSTEM_SUBJECTS[educationSystem] : []), [educationSystem]);
 
   const toggleSubject = (subject: string) => {
     setSubjects((prev) => prev.includes(subject) ? prev.filter((s) => s !== subject) : [...prev, subject]);
+  };
+
+  const addOtherSubject = () => {
+    const trimmed = otherSubjectInput.trim();
+    if (trimmed && !subjects.includes(trimmed)) {
+      setSubjects((prev) => [...prev, trimmed]);
+      setOtherSubjectInput("");
+    }
   };
 
   const addGoal = () => {
@@ -63,10 +72,11 @@ export default function Onboarding() {
       await createProfile.mutateAsync({
         data: { name, level: `${educationSystem} · ${level}`, subjects, goals, deadlines, dailyStudyHours },
       });
-      toast({ title: `Welcome to Pulse, ${name}!` });
+      toast({ title: `Welcome to Pulse, ${name}! 🎉` });
       setLocation("/");
-    } catch {
-      toast({ title: "Failed to create profile", variant: "destructive" });
+    } catch (err: any) {
+      const msg = err?.response?.data?.error || "Failed to create profile";
+      toast({ title: msg, variant: "destructive" });
     }
   };
 
@@ -112,7 +122,7 @@ export default function Onboarding() {
     },
     {
       title: "Pick your subjects",
-      subtitle: "Tap to select — no typing needed.",
+      subtitle: "Tap to select — or add your own.",
       content: (
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2 max-w-2xl">
@@ -123,7 +133,38 @@ export default function Onboarding() {
               </button>
             ))}
           </div>
-          {subjects.length > 0 && <p className="text-sm text-muted-foreground">{subjects.length} selected</p>}
+
+          <div className="max-w-sm space-y-2 pt-2">
+            <Label className="text-sm text-muted-foreground">Other subject (type your own)</Label>
+            <div className="flex gap-2">
+              <Input
+                value={otherSubjectInput}
+                onChange={(e) => setOtherSubjectInput(e.target.value)}
+                placeholder="e.g. Tamil, Further Maths..."
+                className="rounded-2xl"
+                onKeyDown={(e) => e.key === "Enter" && addOtherSubject()}
+              />
+              <Button size="icon" onClick={addOtherSubject} className="rounded-2xl shrink-0" disabled={!otherSubjectInput.trim()}>
+                <Plus className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+
+          {subjects.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">{subjects.length} selected</p>
+              <div className="flex flex-wrap gap-2">
+                {subjects
+                  .filter((s) => !subjectChoices.includes(s))
+                  .map((s) => (
+                    <Badge key={s} variant="secondary" className="px-3 py-1.5 text-sm rounded-full gap-2 bg-primary/10 text-primary border border-primary/30">
+                      {s}
+                      <button onClick={() => setSubjects(subjects.filter((x) => x !== s))}><X className="w-3 h-3" /></button>
+                    </Badge>
+                  ))}
+              </div>
+            </div>
+          )}
         </div>
       ),
       canProceed: subjects.length > 0,
@@ -233,14 +274,19 @@ export default function Onboarding() {
             </AnimatePresence>
           </div>
 
-          <div className="mt-8">
+          <div className="mt-8 flex items-center gap-3">
+            {step > 0 && (
+              <Button variant="outline" className="h-12 px-6 rounded-2xl text-base" onClick={() => setStep(step - 1)}>
+                <ChevronLeft className="mr-2 w-4 h-4" /> Back
+              </Button>
+            )}
             {step < steps.length - 1 ? (
               <Button className="h-12 px-8 rounded-2xl text-base" onClick={() => setStep(step + 1)} disabled={!currentStep.canProceed}>
                 Continue <ChevronRight className="ml-2 w-4 h-4" />
               </Button>
             ) : (
               <Button className="h-12 px-8 rounded-2xl text-base" onClick={handleSubmit} disabled={createProfile.isPending}>
-                {createProfile.isPending ? "Setting up..." : "Start my journey"}
+                {createProfile.isPending ? "Setting up..." : "Start my journey 🚀"}
               </Button>
             )}
           </div>

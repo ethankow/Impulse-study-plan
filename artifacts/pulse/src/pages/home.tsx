@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { useGetProfile, useGetTodayMood, useLogMood, useGeneratePlan } from "@workspace/api-client-react";
 import { Layout } from "@/components/layout";
 import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { useQueryClient } from "@tanstack/react-query";
 
 const MOODS = [
   { value: "motivated", emoji: "🔥", label: "Motivated", sub: "Ready to crush it", color: "bg-purple-500/10 text-purple-700 border-purple-200 hover:border-purple-400 dark:text-purple-300 dark:border-purple-800 dark:hover:border-purple-600" },
@@ -17,10 +18,14 @@ const MOODS = [
 
 export default function Home() {
   const [, setLocation] = useLocation();
+  const search = useSearch();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [isGenerating, setIsGenerating] = useState(false);
 
-  const { data: profile, isLoading: isProfileLoading, error: profileError } = useGetProfile({ query: { retry: false } });
+  const forceCheckin = new URLSearchParams(search).get("force") === "1";
+
+  const { data: profile, isLoading: isProfileLoading } = useGetProfile({ query: { retry: false } });
   const { data: todayMood, isLoading: isMoodLoading } = useGetTodayMood({ query: { retry: false, enabled: !!profile } });
 
   const logMood = useLogMood();
@@ -29,10 +34,10 @@ export default function Home() {
   useEffect(() => {
     if (!isProfileLoading && !profile) {
       setLocation("/onboarding");
-    } else if (!isMoodLoading && todayMood && !isGenerating) {
+    } else if (!forceCheckin && !isMoodLoading && todayMood && !isGenerating) {
       setLocation("/plan");
     }
-  }, [profile, isProfileLoading, todayMood, isMoodLoading, setLocation, isGenerating]);
+  }, [profile, isProfileLoading, todayMood, isMoodLoading, setLocation, isGenerating, forceCheckin]);
 
   const handleMoodSelect = async (moodValue: string) => {
     setIsGenerating(true);
@@ -40,7 +45,8 @@ export default function Home() {
       await logMood.mutateAsync({ data: { mood: moodValue as any } });
       const today = format(new Date(), "yyyy-MM-dd");
       await generatePlan.mutateAsync({ data: { mood: moodValue as any, date: today } });
-      toast({ title: "Plan generated successfully!" });
+      queryClient.invalidateQueries();
+      toast({ title: forceCheckin ? "New plan generated!" : "Plan generated successfully!" });
       setLocation("/plan");
     } catch {
       toast({ title: "Failed to generate plan", variant: "destructive" });
@@ -91,9 +97,13 @@ export default function Home() {
           >
             <p className="text-sm font-medium text-muted-foreground mb-1">{format(new Date(), "EEEE, MMMM d")}</p>
             <h1 className="text-4xl font-serif text-foreground mb-3">
-              Good {new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, {profile?.name || "there"}.
+              {forceCheckin
+                ? `How are you feeling now, ${profile?.name || "there"}?`
+                : `Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${profile?.name || "there"}.`}
             </h1>
-            <p className="text-lg text-muted-foreground">How are you feeling today?</p>
+            <p className="text-lg text-muted-foreground">
+              {forceCheckin ? "Log your current mood and we'll refresh your plan." : "How are you feeling today?"}
+            </p>
           </motion.div>
 
           <div className="space-y-3">

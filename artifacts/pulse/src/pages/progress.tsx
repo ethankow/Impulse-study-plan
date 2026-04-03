@@ -6,7 +6,7 @@ import {
 } from "@workspace/api-client-react";
 import { Layout } from "@/components/layout";
 import { motion } from "framer-motion";
-import { Loader2, Flame, Sparkles, TrendingUp } from "lucide-react";
+import { Loader2, Flame, Sparkles, TrendingUp, Quote } from "lucide-react";
 import {
   AreaChart,
   Area,
@@ -22,8 +22,29 @@ import { format, parseISO } from "date-fns";
 
 const MOOD_SCORE: Record<string, number> = { tired: 1, stressed: 2, neutral: 3, okay: 4, motivated: 5 };
 
+const QUOTES = [
+  { text: "you didn't come this far to only come this far.", author: "unknown", vibe: "🔥" },
+  { text: "main character energy only. you got this.", author: "the universe", vibe: "✨" },
+  { text: "ur literally built different. keep going.", author: "your future self", vibe: "💪" },
+  { text: "progress, not perfection. no cap.", author: "wise person", vibe: "🌱" },
+  { text: "the grind doesn't lie. bet on yourself.", author: "hustle culture (but real)", vibe: "💯" },
+  { text: "one day you'll look back and be shook by how far you've come.", author: "time", vibe: "🚀" },
+  { text: "rest is not quitting. rest is loading.", author: "your brain", vibe: "💤" },
+  { text: "hard days are just plot twists. the story isn't over.", author: "narrative arc", vibe: "📖" },
+  { text: "low key, every study session is you investing in your future self.", author: "compound interest", vibe: "📈" },
+  { text: "don't compare your chapter 1 to someone else's chapter 20.", author: "literally everyone needs this", vibe: "🎯" },
+  { text: "you're not behind. you're exactly where you need to be.", author: "the timeline", vibe: "⏳" },
+  { text: "crying in the library is still studying. resilience unlocked.", author: "every student ever", vibe: "😭📚" },
+];
+
+function getQuoteOfTheDay() {
+  const day = new Date().getDate() + new Date().getMonth() * 31;
+  return QUOTES[day % QUOTES.length];
+}
+
 export default function Progress() {
   const [moodRange, setMoodRange] = useState<7 | 30>(7);
+  const quote = getQuoteOfTheDay();
 
   const { data: summary, isLoading: summaryLoading } = useGetDashboardSummary();
   const { data: insight, isLoading: insightLoading } = useGetAiInsight();
@@ -61,6 +82,26 @@ export default function Progress() {
         {/* Content */}
         <div className="flex-1 overflow-y-auto px-8 py-6">
           <div className="max-w-5xl mx-auto space-y-6">
+
+            {/* Quote of the day */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-600 text-white"
+            >
+              <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-32 translate-x-32" />
+              <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full translate-y-24 -translate-x-12" />
+              <div className="relative z-10">
+                <div className="flex items-center gap-2 mb-3">
+                  <Quote className="w-4 h-4 text-white/60" />
+                  <span className="text-xs font-semibold uppercase tracking-widest text-white/60">vibe of the day</span>
+                  <span className="ml-auto text-lg">{quote.vibe}</span>
+                </div>
+                <p className="text-xl font-medium leading-relaxed mb-3">"{quote.text}"</p>
+                <p className="text-sm text-white/60">— {quote.author}</p>
+              </div>
+            </motion.div>
+
             {summaryLoading ? (
               <div className="flex items-center justify-center py-32">
                 <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
@@ -171,6 +212,27 @@ export default function Progress() {
                     )}
                   </motion.div>
                 </div>
+
+                {/* More quotes */}
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="rounded-2xl border border-border bg-card p-6">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Sparkles className="w-4 h-4 text-primary" />
+                    <h3 className="font-semibold">Keep going — for real</h3>
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {QUOTES.slice(0, 4).filter((q) => q.text !== quote.text).slice(0, 3).map((q, i) => (
+                      <div key={i} className="p-4 rounded-xl bg-muted/40 border border-border">
+                        <p className="text-sm font-medium mb-1.5 leading-relaxed">"{q.text}" {q.vibe}</p>
+                        <p className="text-xs text-muted-foreground">— {q.author}</p>
+                      </div>
+                    ))}
+                    <div className="p-4 rounded-xl bg-gradient-to-br from-violet-500/10 to-indigo-500/10 border border-violet-200/50 dark:border-violet-800/50 flex flex-col justify-center items-center text-center gap-2">
+                      <span className="text-2xl">🏆</span>
+                      <p className="text-sm font-medium text-violet-700 dark:text-violet-300">you're literally doing amazing</p>
+                      <p className="text-xs text-violet-600/70 dark:text-violet-400/70">no fr tho. keep it up.</p>
+                    </div>
+                  </div>
+                </motion.div>
               </>
             )}
           </div>
