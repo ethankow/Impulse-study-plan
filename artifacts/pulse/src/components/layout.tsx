@@ -1,28 +1,56 @@
 import { ReactNode } from "react";
-import { BottomNav } from "./bottom-nav";
+import { SidebarNav } from "./sidebar-nav";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
 
-export function Layout({ children, showBottomNav = true }: { children: ReactNode; showBottomNav?: boolean }) {
+export function Layout({
+  children,
+  showNav = true,
+  fullscreen = false,
+}: {
+  children: ReactNode;
+  showNav?: boolean;
+  /** @deprecated use showNav instead */
+  showBottomNav?: boolean;
+  fullscreen?: boolean;
+}) {
   const [location] = useLocation();
 
-  return (
-    <div className="min-h-[100dvh] w-full bg-background flex justify-center">
-      <div className="w-full max-w-md bg-background relative flex flex-col shadow-2xl shadow-black/5 overflow-hidden">
+  if (!showNav || fullscreen) {
+    return (
+      <div className="min-h-screen w-full bg-background flex items-center justify-center">
         <AnimatePresence mode="wait">
           <motion.main
             key={location}
-            initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, y: -10, filter: "blur(4px)" }}
-            transition={{ duration: 0.3, ease: "easeOut" }}
-            className="flex-1 flex flex-col w-full h-full pb-[env(safe-area-inset-bottom)]"
-            style={{ paddingBottom: showBottomNav ? "calc(4rem + env(safe-area-inset-bottom))" : "env(safe-area-inset-bottom)" }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            className="w-full flex flex-col"
           >
             {children}
           </motion.main>
         </AnimatePresence>
-        {showBottomNav && <BottomNav />}
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen w-full bg-background flex">
+      <SidebarNav />
+      <div className="flex-1 flex flex-col ml-56">
+        <AnimatePresence mode="wait">
+          <motion.main
+            key={location}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            className="flex-1 flex flex-col min-h-screen"
+          >
+            {children}
+          </motion.main>
+        </AnimatePresence>
       </div>
     </div>
   );

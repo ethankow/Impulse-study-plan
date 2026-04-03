@@ -8,11 +8,11 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
 const MOODS = [
-  { value: "motivated", emoji: "🔥", label: "Motivated", color: "bg-purple-500/10 text-purple-600 border-purple-200 dark:border-purple-800" },
-  { value: "okay", emoji: "🙂", label: "Okay", color: "bg-green-500/10 text-green-600 border-green-200 dark:border-green-800" },
-  { value: "neutral", emoji: "😐", label: "Neutral", color: "bg-gray-500/10 text-gray-600 border-gray-200 dark:border-gray-800" },
-  { value: "stressed", emoji: "😰", label: "Stressed", color: "bg-orange-500/10 text-orange-600 border-orange-200 dark:border-orange-800" },
-  { value: "tired", emoji: "😴", label: "Tired", color: "bg-blue-500/10 text-blue-600 border-blue-200 dark:border-blue-800" },
+  { value: "motivated", emoji: "🔥", label: "Motivated", sub: "Ready to crush it", color: "bg-purple-500/10 text-purple-700 border-purple-200 hover:border-purple-400 dark:text-purple-300 dark:border-purple-800 dark:hover:border-purple-600" },
+  { value: "okay", emoji: "🙂", label: "Okay", sub: "Feeling pretty good", color: "bg-green-500/10 text-green-700 border-green-200 hover:border-green-400 dark:text-green-300 dark:border-green-800 dark:hover:border-green-600" },
+  { value: "neutral", emoji: "😐", label: "Neutral", sub: "Just getting through", color: "bg-gray-500/10 text-gray-700 border-gray-200 hover:border-gray-400 dark:text-gray-300 dark:border-gray-800 dark:hover:border-gray-600" },
+  { value: "stressed", emoji: "😰", label: "Stressed", sub: "A lot on my plate", color: "bg-orange-500/10 text-orange-700 border-orange-200 hover:border-orange-400 dark:text-orange-300 dark:border-orange-800 dark:hover:border-orange-600" },
+  { value: "tired", emoji: "😴", label: "Tired", sub: "Low energy today", color: "bg-blue-500/10 text-blue-700 border-blue-200 hover:border-blue-400 dark:text-blue-300 dark:border-blue-800 dark:hover:border-blue-600" },
 ] as const;
 
 export default function Home() {
@@ -20,16 +20,8 @@ export default function Home() {
   const { toast } = useToast();
   const [isGenerating, setIsGenerating] = useState(false);
 
-  const { data: profile, isLoading: isProfileLoading, error: profileError } = useGetProfile({
-    query: { retry: false }
-  });
-
-  const { data: todayMood, isLoading: isMoodLoading } = useGetTodayMood({
-    query: { 
-      retry: false,
-      enabled: !!profile 
-    }
-  });
+  const { data: profile, isLoading: isProfileLoading, error: profileError } = useGetProfile({ query: { retry: false } });
+  const { data: todayMood, isLoading: isMoodLoading } = useGetTodayMood({ query: { retry: false, enabled: !!profile } });
 
   const logMood = useLogMood();
   const generatePlan = useGeneratePlan();
@@ -50,7 +42,7 @@ export default function Home() {
       await generatePlan.mutateAsync({ data: { mood: moodValue as any, date: today } });
       toast({ title: "Plan generated successfully!" });
       setLocation("/plan");
-    } catch (error) {
+    } catch {
       toast({ title: "Failed to generate plan", variant: "destructive" });
       setIsGenerating(false);
     }
@@ -58,8 +50,8 @@ export default function Home() {
 
   if (isProfileLoading || isMoodLoading) {
     return (
-      <Layout showBottomNav={false}>
-        <div className="flex-1 flex items-center justify-center">
+      <Layout>
+        <div className="flex-1 flex items-center justify-center min-h-screen">
           <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
         </div>
       </Layout>
@@ -68,8 +60,8 @@ export default function Home() {
 
   if (isGenerating) {
     return (
-      <Layout showBottomNav={false}>
-        <div className="flex-1 flex flex-col items-center justify-center p-6 space-y-6">
+      <Layout>
+        <div className="flex-1 flex flex-col items-center justify-center min-h-screen space-y-6">
           <motion.div
             animate={{ scale: [1, 1.1, 1], opacity: [0.5, 1, 0.5] }}
             transition={{ repeat: Infinity, duration: 2 }}
@@ -89,40 +81,39 @@ export default function Home() {
   }
 
   return (
-    <Layout showBottomNav={false}>
-      <div className="flex-1 flex flex-col p-6 items-center justify-center space-y-12">
-        <div className="text-center space-y-4">
-          <motion.h1 
+    <Layout>
+      <div className="flex-1 flex flex-col items-center justify-center min-h-screen px-8 py-12">
+        <div className="w-full max-w-lg">
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-3xl font-serif text-foreground"
+            className="mb-10 text-center"
           >
-            Good morning, {profile?.name || "there"}.
-          </motion.h1>
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-lg text-muted-foreground"
-          >
-            How are you feeling today?
-          </motion.p>
-        </div>
+            <p className="text-sm font-medium text-muted-foreground mb-1">{format(new Date(), "EEEE, MMMM d")}</p>
+            <h1 className="text-4xl font-serif text-foreground mb-3">
+              Good {new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, {profile?.name || "there"}.
+            </h1>
+            <p className="text-lg text-muted-foreground">How are you feeling today?</p>
+          </motion.div>
 
-        <div className="w-full max-w-sm space-y-4">
-          {MOODS.map((mood, index) => (
-            <motion.button
-              key={mood.value}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.2 + index * 0.1 }}
-              onClick={() => handleMoodSelect(mood.value)}
-              className={`w-full flex items-center p-4 rounded-2xl border transition-all active:scale-[0.98] ${mood.color}`}
-            >
-              <span className="text-4xl mr-4">{mood.emoji}</span>
-              <span className="text-xl font-medium">{mood.label}</span>
-            </motion.button>
-          ))}
+          <div className="space-y-3">
+            {MOODS.map((mood, index) => (
+              <motion.button
+                key={mood.value}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.1 + index * 0.07 }}
+                onClick={() => handleMoodSelect(mood.value)}
+                className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl border-2 transition-all duration-200 active:scale-[0.99] hover:scale-[1.01] hover:shadow-md ${mood.color}`}
+              >
+                <span className="text-3xl">{mood.emoji}</span>
+                <div className="text-left">
+                  <div className="text-base font-semibold">{mood.label}</div>
+                  <div className="text-xs opacity-70">{mood.sub}</div>
+                </div>
+              </motion.button>
+            ))}
+          </div>
         </div>
       </div>
     </Layout>
