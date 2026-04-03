@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type KeyboardEvent } from "react";
 import {
   useGetChatMessages,
   useSendChatMessage,
@@ -47,14 +47,14 @@ export default function Coach() {
 
   const handleClear = async () => {
     try {
-      await clearMessages.mutateAsync({});
+      await clearMessages.mutateAsync();
       queryClient.invalidateQueries({ queryKey: getGetChatMessagesQueryKey() });
     } catch {
       toast({ title: "Failed to clear chat", variant: "destructive" });
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSend();
