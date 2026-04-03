@@ -1,15 +1,26 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Pulse - Student Productivity Companion API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User profile operations
+  - name: moods
+    description: Mood log operations
+  - name: tasks
+    description: Daily plan task operations
+  - name: habits
+    description: Habit tracking operations
+  - name: chat
+    description: AI coach chat operations
+  - name: dashboard
+    description: Dashboard summary operations
 paths:
   /healthz:
     get:
@@ -24,6 +35,394 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /users/profile:
+    get:
+      operationId: getProfile
+      tags: [users]
+      summary: Get user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "404":
+          description: No profile found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createProfile
+      tags: [users]
+      summary: Create user profile (onboarding)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProfileBody"
+      responses:
+        "201":
+          description: Profile created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+    patch:
+      operationId: updateProfile
+      tags: [users]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileBody"
+      responses:
+        "200":
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /moods:
+    get:
+      operationId: getMoodLogs
+      tags: [moods]
+      summary: Get mood logs
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Mood logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MoodLog"
+    post:
+      operationId: logMood
+      tags: [moods]
+      summary: Log mood for today
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogMoodBody"
+      responses:
+        "201":
+          description: Mood logged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoodLog"
+
+  /moods/today:
+    get:
+      operationId: getTodayMood
+      tags: [moods]
+      summary: Get today's mood log if it exists
+      responses:
+        "200":
+          description: Today's mood log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoodLog"
+        "404":
+          description: No mood logged today
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tasks:
+    get:
+      operationId: getTasks
+      tags: [tasks]
+      summary: Get tasks for a date
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+            description: "Date in YYYY-MM-DD format, defaults to today"
+      responses:
+        "200":
+          description: Tasks for the date
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+    post:
+      operationId: createTasks
+      tags: [tasks]
+      summary: Create / replace the daily plan tasks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTasksBody"
+      responses:
+        "201":
+          description: Tasks created
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /tasks/{id}/status:
+    patch:
+      operationId: updateTaskStatus
+      tags: [tasks]
+      summary: Update task status (done / swapped / pending)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTaskStatusBody"
+      responses:
+        "200":
+          description: Task updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /habits:
+    get:
+      operationId: getHabits
+      tags: [habits]
+      summary: Get all recurring habits
+      responses:
+        "200":
+          description: Habits list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Habit"
+    post:
+      operationId: createHabit
+      tags: [habits]
+      summary: Create a new recurring habit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHabitBody"
+      responses:
+        "201":
+          description: Habit created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Habit"
+
+  /habits/{id}:
+    delete:
+      operationId: deleteHabit
+      tags: [habits]
+      summary: Delete a habit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Habit deleted
+        "404":
+          description: Habit not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /habits/logs:
+    get:
+      operationId: getHabitLogs
+      tags: [habits]
+      summary: Get habit completion logs
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Habit logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HabitLog"
+
+  /habits/{id}/toggle:
+    post:
+      operationId: toggleHabit
+      tags: [habits]
+      summary: Toggle habit completion for today
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Toggled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HabitToggleResult"
+        "404":
+          description: Habit not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /chat/messages:
+    get:
+      operationId: getChatMessages
+      tags: [chat]
+      summary: Get chat message history
+      responses:
+        "200":
+          description: Chat messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a message to the AI coach
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendChatMessageBody"
+      responses:
+        "200":
+          description: AI response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+
+  /chat/messages/clear:
+    post:
+      operationId: clearChatMessages
+      tags: [chat]
+      summary: Clear chat message history
+      responses:
+        "204":
+          description: Chat cleared
+
+  /plan/generate:
+    post:
+      operationId: generatePlan
+      tags: [tasks]
+      summary: Generate a new AI daily plan based on mood and context
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GeneratePlanBody"
+      responses:
+        "200":
+          description: Generated plan tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /plan/swap-task:
+    post:
+      operationId: swapTask
+      tags: [tasks]
+      summary: Swap a too-hard task for an easier alternative
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwapTaskBody"
+      responses:
+        "200":
+          description: Replacement task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/insight:
+    get:
+      operationId: getAiInsight
+      tags: [dashboard]
+      summary: Get an AI-generated motivational insight
+      responses:
+        "200":
+          description: AI insight text
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiInsight"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +433,365 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        level:
+          type: string
+        subjects:
+          type: array
+          items:
+            type: string
+        goals:
+          type: array
+          items:
+            type: string
+        deadlines:
+          type: array
+          items:
+            type: string
+        dailyStudyHours:
+          type: number
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - level
+        - subjects
+        - goals
+        - deadlines
+        - dailyStudyHours
+        - createdAt
+
+    CreateProfileBody:
+      type: object
+      properties:
+        name:
+          type: string
+        level:
+          type: string
+        subjects:
+          type: array
+          items:
+            type: string
+        goals:
+          type: array
+          items:
+            type: string
+        deadlines:
+          type: array
+          items:
+            type: string
+        dailyStudyHours:
+          type: number
+      required:
+        - name
+        - level
+        - subjects
+        - goals
+        - deadlines
+        - dailyStudyHours
+
+    UpdateProfileBody:
+      type: object
+      properties:
+        name:
+          type: string
+        level:
+          type: string
+        subjects:
+          type: array
+          items:
+            type: string
+        goals:
+          type: array
+          items:
+            type: string
+        deadlines:
+          type: array
+          items:
+            type: string
+        dailyStudyHours:
+          type: number
+
+    MoodLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        mood:
+          type: string
+          enum: [tired, stressed, neutral, okay, motivated]
+        date:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - mood
+        - date
+        - createdAt
+
+    LogMoodBody:
+      type: object
+      properties:
+        mood:
+          type: string
+          enum: [tired, stressed, neutral, okay, motivated]
+      required:
+        - mood
+
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        title:
+          type: string
+        subject:
+          type: string
+        type:
+          type: string
+          enum: [study, break, wellbeing]
+        durationMinutes:
+          type: integer
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        description:
+          type: string
+        status:
+          type: string
+          enum: [pending, done, swapped]
+        swapCount:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - date
+        - title
+        - subject
+        - type
+        - durationMinutes
+        - difficulty
+        - description
+        - status
+        - swapCount
+        - createdAt
+
+    CreateTasksBody:
+      type: object
+      properties:
+        date:
+          type: string
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskInput"
+      required:
+        - date
+        - tasks
+
+    TaskInput:
+      type: object
+      properties:
+        title:
+          type: string
+        subject:
+          type: string
+        type:
+          type: string
+          enum: [study, break, wellbeing]
+        durationMinutes:
+          type: integer
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        description:
+          type: string
+      required:
+        - title
+        - subject
+        - type
+        - durationMinutes
+        - difficulty
+        - description
+
+    UpdateTaskStatusBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, done, swapped]
+      required:
+        - status
+
+    Habit:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - createdAt
+
+    CreateHabitBody:
+      type: object
+      properties:
+        name:
+          type: string
+      required:
+        - name
+
+    HabitLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        habitId:
+          type: integer
+        habitName:
+          type: string
+        completedDate:
+          type: string
+      required:
+        - id
+        - habitId
+        - habitName
+        - completedDate
+
+    HabitToggleResult:
+      type: object
+      properties:
+        completed:
+          type: boolean
+        date:
+          type: string
+      required:
+        - completed
+        - date
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - role
+        - content
+        - createdAt
+
+    SendChatMessageBody:
+      type: object
+      properties:
+        content:
+          type: string
+      required:
+        - content
+
+    GeneratePlanBody:
+      type: object
+      properties:
+        mood:
+          type: string
+          enum: [tired, stressed, neutral, okay, motivated]
+        date:
+          type: string
+      required:
+        - mood
+        - date
+
+    SwapTaskBody:
+      type: object
+      properties:
+        taskId:
+          type: integer
+        date:
+          type: string
+      required:
+        - taskId
+        - date
+
+    DashboardSummary:
+      type: object
+      properties:
+        currentStreak:
+          type: integer
+        totalTasksCompleted:
+          type: integer
+        habitCompletionRate:
+          type: number
+        tasksCompletedToday:
+          type: integer
+        totalTasksToday:
+          type: integer
+        moodLogs:
+          type: array
+          items:
+            $ref: "#/components/schemas/MoodLog"
+        dailyTaskCounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyTaskCount"
+      required:
+        - currentStreak
+        - totalTasksCompleted
+        - habitCompletionRate
+        - tasksCompletedToday
+        - totalTasksToday
+        - moodLogs
+        - dailyTaskCounts
+
+    DailyTaskCount:
+      type: object
+      properties:
+        date:
+          type: string
+        completed:
+          type: integer
+        total:
+          type: integer
+      required:
+        - date
+        - completed
+        - total
+
+    AiInsight:
+      type: object
+      properties:
+        insight:
+          type: string
+        generatedAt:
+          type: string
+      required:
+        - insight
+        - generatedAt

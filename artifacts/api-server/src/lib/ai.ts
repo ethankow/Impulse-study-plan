@@ -1,0 +1,233 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { logger } from "./logger";
+
+const client = new Anthropic({
+  apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
+  baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+});
+
+export interface TaskInput {
+  title: string;
+  subject: string;
+  type: "study" | "break" | "wellbeing";
+  duration_minutes: number;
+  difficulty: "easy" | "medium" | "hard";
+  description: string;
+}
+
+interface PlanContext {
+  name: string;
+  level: string;
+  subjects: string[];
+  goals: string[];
+  deadlines: string[];
+  dailyStudyHours: number;
+  mood: string;
+  date: string;
+  dayOfWeek: string;
+  recentHistory: Array<{ date: string; completed: number; total: number }>;
+}
+
+export async function generateDailyPlan(ctx: PlanContext): Promise<TaskInput[]> {
+  const moodGuidance: Record<string, string> = {
+    tired: "The student is tired. Generate 4-6 tasks with lighter cognitive load, more breaks, and shorter durations (5-10 min each). Prioritize wellbeing and easy tasks.",
+    stressed: "The student is stressed. Generate 4-6 tasks with reduced difficulty, more breaks, and calming wellbeing activities. Avoid hard tasks.",
+    neutral: "The student is feeling neutral. Generate 6-8 balanced tasks mixing study, breaks, and wellbeing at moderate difficulty.",
+    okay: "The student is feeling okay. Generate 7-9 tasks with a good mix of study, breaks, and wellbeing at moderate difficulty.",
+    motivated: "The student is highly motivated. Generate 8-10 tasks with higher difficulty, deeper focus sessions, and more study time. Include some challenging topics.",
+  };
+
+  const prompt = `You are an expert student productivity coach. Generate a personalized daily study plan for ${ctx.name}.
+
+Student Profile:
+- Academic level: ${ctx.level}
+- Subjects: ${ctx.subjects.join(", ")}
+- Goals: ${ctx.goals.join(", ")}
+- Upcoming deadlines: ${ctx.deadlines.length > 0 ? ctx.deadlines.join(", ") : "None"}
+- Daily study hours: ${ctx.dailyStudyHours}
+- Today's date: ${ctx.date} (${ctx.dayOfWeek})
+- Today's mood: ${ctx.mood}
+
+Mood guidance: ${moodGuidance[ctx.mood] || moodGuidance.neutral}
+
+Recent completion history (last 7 days):
+${ctx.recentHistory.map((h) => `${h.date}: ${h.completed}/${h.total} tasks completed`).join("\n")}
+
+Generate a JSON array of task objects. Each task must be 5-15 minutes. Include study sessions, short breaks, and wellbeing tasks (hydration, stretching, breathing).
+
+Return ONLY a valid JSON array with no other text:
+[
+  {
+    "title": "string",
+    "subject": "string (subject name or Wellness/Break)",
+    "type": "study" | "break" | "wellbeing",
+    "duration_minutes": number (5-15),
+    "difficulty": "easy" | "medium" | "hard",
+    "description": "string (1-2 sentences)"
+  }
+]`;
+
+  const message = await client.messages.create({
+    model: "claude-sonnet-4-6",
+    max_tokens: 2048,
+    messages: [{ role: "user", content: prompt }],
+  });
+
+  const responseText = message.content[0].type === "text" ? message.content[0].text : "";
+
+  try {
+    const jsonMatch = responseText.match(/\[[\s\S]*\]/);
+    if (!jsonMatch) throw new Error("No JSON array found in response");
+    return JSON.parse(jsonMatch[0]) as TaskInput[];
+  } catch (err) {
+    logger.error({ err, responseText }, "Failed to parse plan from AI");
+    return getFallbackPlan(ctx.mood);
+  }
+}
+
+export async function generateSwapTask(
+  originalTask: { title: string; subject: string; type: string; difficulty: string },
+  ctx: { name: string; mood: string; subjects: string[] }
+): Promise<TaskInput> {
+  const prompt = `A student marked a task as "Too Hard". Generate ONE simpler replacement task.
+
+Original task: "${originalTask.title}" (${originalTask.subject}, ${originalTask.difficulty} difficulty)
+Student mood: ${ctx.mood}
+Student subjects: ${ctx.subjects.join(", ")}
+
+Return ONLY a valid JSON object (no other text):
+{
+  "title": "string",
+  "subject": "string",
+  "type": "study" | "break" | "wellbeing",
+  "duration_minutes": number (5-10),
+  "difficulty": "easy",
+  "description": "string"
+}`;
+
+  const message = await client.messages.create({
+    model: "claude-sonnet-4-6",
+    max_tokens: 512,
+    messages: [{ role: "user", content: prompt }],
+  });
+
+  const responseText = message.content[0].type === "text" ? message.content[0].text : "";
+
+  try {
+    const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error("No JSON object found");
+    return JSON.parse(jsonMatch[0]) as TaskInput;
+  } catch (err) {
+    logger.error({ err }, "Failed to parse swap task from AI");
+    return {
+      title: "Take a short break",
+      subject: "Wellness",
+      type: "break",
+      duration_minutes: 5,
+      difficulty: "easy",
+      description: "Step away, breathe, and reset before continuing.",
+    };
+  }
+}
+
+interface ChatContext {
+  name: string;
+  mood: string;
+  goals: string[];
+  subjects: string[];
+  todayTasksSummary: string;
+  recentMoods: string[];
+}
+
+export async function chatWithCoach(
+  messages: Array<{ role: "user" | "assistant"; content: string }>,
+  ctx: ChatContext
+): Promise<string> {
+  const systemPrompt = `You are Pulse, a warm and empathetic AI study coach for ${ctx.name}. You are not generic — you know this student personally.
+
+Current context:
+- Student's mood today: ${ctx.mood}
+- Subjects: ${ctx.subjects.join(", ")}
+- Goals: ${ctx.goals.join(", ")}
+- Today's plan: ${ctx.todayTasksSummary}
+- Recent moods (last 7 days): ${ctx.recentMoods.join(", ")}
+
+Your coaching style:
+- Warm, direct, and specific — never give generic advice
+- Reference the student's actual subjects, goals, and mood
+- Keep responses concise (2-4 sentences unless explaining a concept)
+- If they seem overwhelmed, acknowledge feelings first before suggesting action
+- Celebrate small wins genuinely
+- If they're struggling with a topic, offer a concrete micro-technique (not just "try harder")`;
+
+  const response = await client.messages.create({
+    model: "claude-sonnet-4-6",
+    max_tokens: 1024,
+    system: systemPrompt,
+    messages: messages.map((m) => ({
+      role: m.role,
+      content: m.content,
+    })),
+  });
+
+  return response.content[0].type === "text" ? response.content[0].text : "I'm here to help. What's on your mind?";
+}
+
+export async function generateInsight(ctx: {
+  name: string;
+  moodHistory: Array<{ date: string; mood: string }>;
+  taskHistory: Array<{ date: string; completed: number; total: number }>;
+  subjects: string[];
+  currentStreak: number;
+}): Promise<string> {
+  const prompt = `You are Pulse, a student productivity AI. Generate a SHORT (1-2 sentence) personalized motivational insight for ${ctx.name}.
+
+Data:
+- Current streak: ${ctx.currentStreak} days
+- Subjects: ${ctx.subjects.join(", ")}
+- Recent moods (last 7 days): ${ctx.moodHistory.slice(-7).map((m) => `${m.date}: ${m.mood}`).join(", ")}
+- Task completion (last 7 days): ${ctx.taskHistory.slice(-7).map((t) => `${t.date}: ${t.completed}/${t.total}`).join(", ")}
+
+Generate a single insight that is specific, data-driven, and encouraging. Examples:
+- "You complete more tasks on days you feel 'okay' — tomorrow could be a great study day."
+- "Your streak is going strong! Your best focus window historically is early in the week."
+- "You've been consistent with ${ctx.subjects[0]} — consider deepening that momentum this week."
+
+Return ONLY the insight text, nothing else.`;
+
+  try {
+    const message = await client.messages.create({
+      model: "claude-sonnet-4-6",
+      max_tokens: 256,
+      messages: [{ role: "user", content: prompt }],
+    });
+    return message.content[0].type === "text"
+      ? message.content[0].text.trim()
+      : "Keep going — every task completed builds your momentum.";
+  } catch (err) {
+    logger.error({ err }, "Failed to generate insight");
+    return "Keep going — every task completed builds your momentum.";
+  }
+}
+
+function getFallbackPlan(mood: string): TaskInput[] {
+  const baseplan: TaskInput[] = [
+    { title: "Review notes", subject: "General", type: "study", duration_minutes: 15, difficulty: "easy", description: "Flip through your most recent notes to warm up your brain." },
+    { title: "Drink water and stretch", subject: "Wellness", type: "wellbeing", duration_minutes: 5, difficulty: "easy", description: "Hydrate and do a quick stretch to stay energized." },
+    { title: "Focus reading block", subject: "General", type: "study", duration_minutes: 15, difficulty: "medium", description: "Read a section of your study material with full focus." },
+    { title: "Short break", subject: "Break", type: "break", duration_minutes: 10, difficulty: "easy", description: "Step away from screens and reset." },
+    { title: "Practice problems", subject: "General", type: "study", duration_minutes: 15, difficulty: "medium", description: "Work through a few practice questions to test your understanding." },
+  ];
+
+  if (mood === "tired" || mood === "stressed") {
+    return baseplan.slice(0, 3);
+  }
+  if (mood === "motivated") {
+    return [
+      ...baseplan,
+      { title: "Deep dive session", subject: "General", type: "study", duration_minutes: 15, difficulty: "hard", description: "Tackle your most challenging topic with full concentration." },
+      { title: "Breathing exercise", subject: "Wellness", type: "wellbeing", duration_minutes: 5, difficulty: "easy", description: "4-7-8 breathing to reset and refocus." },
+    ];
+  }
+  return baseplan;
+}

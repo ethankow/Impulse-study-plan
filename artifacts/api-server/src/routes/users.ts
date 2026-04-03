@@ -1,0 +1,71 @@
+import { Router, type IRouter } from "express";
+import { db, usersTable } from "@workspace/db";
+import {
+  CreateProfileBody,
+  UpdateProfileBody,
+} from "@workspace/api-zod";
+
+const router: IRouter = Router();
+
+router.get("/users/profile", async (_req, res): Promise<void> => {
+  const [user] = await db.select().from(usersTable).limit(1);
+  if (!user) {
+    res.status(404).json({ error: "No profile found" });
+    return;
+  }
+  res.json(user);
+});
+
+router.post("/users/profile", async (req, res): Promise<void> => {
+  const parsed = CreateProfileBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const existing = await db.select().from(usersTable).limit(1);
+  if (existing.length > 0) {
+    res.status(400).json({ error: "Profile already exists" });
+    return;
+  }
+
+  const [user] = await db.insert(usersTable).values({
+    name: parsed.data.name,
+    level: parsed.data.level,
+    subjects: parsed.data.subjects,
+    goals: parsed.data.goals,
+    deadlines: parsed.data.deadlines,
+    dailyStudyHours: parsed.data.dailyStudyHours,
+  }).returning();
+
+  res.status(201).json(user);
+});
+
+router.patch("/users/profile", async (req, res): Promise<void> => {
+  const parsed = UpdateProfileBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const [existing] = await db.select().from(usersTable).limit(1);
+  if (!existing) {
+    res.status(404).json({ error: "No profile found" });
+    return;
+  }
+
+  const updateData: Partial<typeof usersTable.$inferInsert> = {};
+  if (parsed.data.name !== undefined) updateData.name = parsed.data.name;
+  if (parsed.data.level !== undefined) updateData.level = parsed.data.level;
+  if (parsed.data.subjects !== undefined) updateData.subjects = parsed.data.subjects;
+  if (parsed.data.goals !== undefined) updateData.goals = parsed.data.goals;
+  if (parsed.data.deadlines !== undefined) updateData.deadlines = parsed.data.deadlines;
+  if (parsed.data.dailyStudyHours !== undefined) updateData.dailyStudyHours = parsed.data.dailyStudyHours;
+
+  const { eq } = await import("drizzle-orm");
+  const [user] = await db.update(usersTable).set(updateData).where(eq(usersTable.id, existing.id)).returning();
+
+  res.json(user);
+});
+
+export default router;

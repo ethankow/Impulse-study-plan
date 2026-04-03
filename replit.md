@@ -1,8 +1,8 @@
-# Workspace
+# Pulse — Student Productivity Companion
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+Pulse is an AI-powered student productivity and well-being app. It adapts to a student's emotional state, study habits, and academic goals to generate realistic daily plans and micro-habits.
 
 ## Stack
 
@@ -10,11 +10,31 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Node.js version**: 24
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
-- **API framework**: Express 5
+- **Frontend**: React + Vite (artifacts/pulse)
+- **API framework**: Express 5 (artifacts/api-server)
 - **Database**: PostgreSQL + Drizzle ORM
+- **AI**: Anthropic Claude (claude-sonnet-4-6) via Replit AI Integrations
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+- **Charts**: Recharts
+- **Animations**: Framer Motion
+
+## App Features
+
+1. **Onboarding**: Multi-step form capturing name, level, subjects, goals, deadlines, study hours
+2. **Mood Check-In**: Daily full-screen mood selection (5 options) with instant plan generation
+3. **Daily Plan**: AI-generated micro-habit task cards with Done/Too Hard actions
+4. **AI Coach**: Conversational chat powered by Claude with student-aware context
+5. **Progress Dashboard**: Charts for mood patterns, task consistency, streak, habit rate
+6. **Habit Tracker**: Daily habit checklist with completion tracking
+
+## Data Models
+
+- `users` — profile (name, level, subjects, goals, deadlines, dailyStudyHours)
+- `mood_logs` — daily mood entries
+- `tasks` — AI-generated micro-habit tasks per day
+- `habits` + `habit_logs` — recurring habits and completion tracking
+- `chat_messages` — AI coach conversation history
 
 ## Key Commands
 
@@ -24,4 +44,9 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+## Environment Variables
+
+- `DATABASE_URL` — PostgreSQL connection string (auto-provisioned)
+- `AI_INTEGRATIONS_ANTHROPIC_BASE_URL` — Anthropic proxy base URL (auto-provisioned)
+- `AI_INTEGRATIONS_ANTHROPIC_API_KEY` — Anthropic proxy API key (auto-provisioned)
+- `SESSION_SECRET` — Session secret key
