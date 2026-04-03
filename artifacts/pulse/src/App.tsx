@@ -11,6 +11,8 @@ import Coach from "@/pages/coach";
 import Progress from "@/pages/progress";
 import Habits from "@/pages/habits";
 import Settings from "@/pages/settings";
+import Calendar from "@/pages/calendar";
+import Subjects from "@/pages/subjects";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -31,6 +33,8 @@ function Router() {
       <Route path="/progress" component={Progress} />
       <Route path="/habits" component={Habits} />
       <Route path="/settings" component={Settings} />
+      <Route path="/calendar" component={Calendar} />
+      <Route path="/subjects" component={Subjects} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -38,7 +42,7 @@ function Router() {
 
 function App() {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>

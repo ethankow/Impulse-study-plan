@@ -36,6 +36,7 @@ router.post("/users/profile", async (req, res): Promise<void> => {
     goals: parsed.data.goals,
     deadlines: parsed.data.deadlines,
     dailyStudyHours: parsed.data.dailyStudyHours,
+    subjectChapters: {},
   }).returning();
 
   res.status(201).json(user);
@@ -61,6 +62,7 @@ router.patch("/users/profile", async (req, res): Promise<void> => {
   if (parsed.data.goals !== undefined) updateData.goals = parsed.data.goals;
   if (parsed.data.deadlines !== undefined) updateData.deadlines = parsed.data.deadlines;
   if (parsed.data.dailyStudyHours !== undefined) updateData.dailyStudyHours = parsed.data.dailyStudyHours;
+  if (parsed.data.subjectChapters !== undefined) updateData.subjectChapters = parsed.data.subjectChapters;
 
   const { eq } = await import("drizzle-orm");
   const [user] = await db.update(usersTable).set(updateData).where(eq(usersTable.id, existing.id)).returning();

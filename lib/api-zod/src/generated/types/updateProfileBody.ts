@@ -5,6 +5,7 @@
  * Pulse - Student Productivity Companion API
  * OpenAPI spec version: 0.1.0
  */
+import type { UpdateProfileBodySubjectChapters } from "./updateProfileBodySubjectChapters";
 
 export interface UpdateProfileBody {
   name?: string;
@@ -13,4 +14,5 @@ export interface UpdateProfileBody {
   goals?: string[];
   deadlines?: string[];
   dailyStudyHours?: number;
+  subjectChapters?: UpdateProfileBodySubjectChapters;
 }

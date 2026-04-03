@@ -3,6 +3,7 @@ import {
   serial,
   text,
   real,
+  jsonb,
   timestamp,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
@@ -16,6 +17,7 @@ export const usersTable = pgTable("users", {
   goals: text("goals").array().notNull().default([]),
   deadlines: text("deadlines").array().notNull().default([]),
   dailyStudyHours: real("daily_study_hours").notNull().default(4),
+  subjectChapters: jsonb("subject_chapters").notNull().default({}),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

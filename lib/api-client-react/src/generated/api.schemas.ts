@@ -13,6 +13,8 @@ export interface ErrorResponse {
   error: string;
 }
 
+export type UserProfileSubjectChapters = { [key: string]: string[] };
+
 export interface UserProfile {
   id: number;
   name: string;
@@ -21,6 +23,7 @@ export interface UserProfile {
   goals: string[];
   deadlines: string[];
   dailyStudyHours: number;
+  subjectChapters: UserProfileSubjectChapters;
   createdAt: string;
 }
 
@@ -33,6 +36,8 @@ export interface CreateProfileBody {
   dailyStudyHours: number;
 }
 
+export type UpdateProfileBodySubjectChapters = { [key: string]: string[] };
+
 export interface UpdateProfileBody {
   name?: string;
   level?: string;
@@ -40,6 +45,7 @@ export interface UpdateProfileBody {
   goals?: string[];
   deadlines?: string[];
   dailyStudyHours?: number;
+  subjectChapters?: UpdateProfileBodySubjectChapters;
 }
 
 export type MoodLogMood = (typeof MoodLogMood)[keyof typeof MoodLogMood];
@@ -240,6 +246,46 @@ export interface AiInsight {
   generatedAt: string;
 }
 
+export type CalendarEventType =
+  (typeof CalendarEventType)[keyof typeof CalendarEventType];
+
+export const CalendarEventType = {
+  study: "study",
+  exam: "exam",
+  homework: "homework",
+  reminder: "reminder",
+} as const;
+
+export interface CalendarEvent {
+  id: number;
+  date: string;
+  title: string;
+  subject?: string | null;
+  type: CalendarEventType;
+  color?: string | null;
+  startTime?: string | null;
+  createdAt: string;
+}
+
+export type CreateCalendarEventBodyType =
+  (typeof CreateCalendarEventBodyType)[keyof typeof CreateCalendarEventBodyType];
+
+export const CreateCalendarEventBodyType = {
+  study: "study",
+  exam: "exam",
+  homework: "homework",
+  reminder: "reminder",
+} as const;
+
+export interface CreateCalendarEventBody {
+  date: string;
+  title: string;
+  subject?: string;
+  type: CreateCalendarEventBodyType;
+  color?: string;
+  startTime?: string;
+}
+
 export type GetMoodLogsParams = {
   days?: number;
 };
@@ -253,4 +299,11 @@ export type GetTasksParams = {
 
 export type GetHabitLogsParams = {
   days?: number;
+};
+
+export type GetCalendarEventsParams = {
+  /**
+   * Month in YYYY-MM format, defaults to current month
+   */
+  month?: string;
 };

@@ -5,6 +5,7 @@
  * Pulse - Student Productivity Companion API
  * OpenAPI spec version: 0.1.0
  */
+import type { UserProfileSubjectChapters } from "./userProfileSubjectChapters";
 
 export interface UserProfile {
   id: number;
@@ -14,5 +15,6 @@ export interface UserProfile {
   goals: string[];
   deadlines: string[];
   dailyStudyHours: number;
+  subjectChapters: UserProfileSubjectChapters;
   createdAt: string;
 }

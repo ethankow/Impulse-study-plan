@@ -7,8 +7,12 @@
  */
 
 export * from "./aiInsight";
+export * from "./calendarEvent";
+export * from "./calendarEventType";
 export * from "./chatMessage";
 export * from "./chatMessageRole";
+export * from "./createCalendarEventBody";
+export * from "./createCalendarEventBodyType";
 export * from "./createHabitBody";
 export * from "./createProfileBody";
 export * from "./createTasksBody";
@@ -17,6 +21,7 @@ export * from "./dashboardSummary";
 export * from "./errorResponse";
 export * from "./generatePlanBody";
 export * from "./generatePlanBodyMood";
+export * from "./getCalendarEventsParams";
 export * from "./getHabitLogsParams";
 export * from "./getMoodLogsParams";
 export * from "./getTasksParams";
@@ -38,6 +43,8 @@ export * from "./taskInputType";
 export * from "./taskStatus";
 export * from "./taskType";
 export * from "./updateProfileBody";
+export * from "./updateProfileBodySubjectChapters";
 export * from "./updateTaskStatusBody";
 export * from "./updateTaskStatusBodyStatus";
 export * from "./userProfile";
+export * from "./userProfileSubjectChapters";

@@ -26,6 +26,7 @@ export const GetProfileResponse = zod.object({
   goals: zod.array(zod.string()),
   deadlines: zod.array(zod.string()),
   dailyStudyHours: zod.number(),
+  subjectChapters: zod.record(zod.string(), zod.array(zod.string())),
   createdAt: zod.string(),
 });
 
@@ -51,6 +52,7 @@ export const UpdateProfileBody = zod.object({
   goals: zod.array(zod.string()).optional(),
   deadlines: zod.array(zod.string()).optional(),
   dailyStudyHours: zod.number().optional(),
+  subjectChapters: zod.record(zod.string(), zod.array(zod.string())).optional(),
 });
 
 export const UpdateProfileResponse = zod.object({
@@ -61,6 +63,7 @@ export const UpdateProfileResponse = zod.object({
   goals: zod.array(zod.string()),
   deadlines: zod.array(zod.string()),
   dailyStudyHours: zod.number(),
+  subjectChapters: zod.record(zod.string(), zod.array(zod.string())),
   createdAt: zod.string(),
 });
 
@@ -317,4 +320,44 @@ export const GetDashboardSummaryResponse = zod.object({
 export const GetAiInsightResponse = zod.object({
   insight: zod.string(),
   generatedAt: zod.string(),
+});
+
+/**
+ * @summary Get calendar events for a month
+ */
+export const GetCalendarEventsQueryParams = zod.object({
+  month: zod.coerce.string().optional(),
+});
+
+export const GetCalendarEventsResponseItem = zod.object({
+  id: zod.number(),
+  date: zod.string(),
+  title: zod.string(),
+  subject: zod.string().nullish(),
+  type: zod.enum(["study", "exam", "homework", "reminder"]),
+  color: zod.string().nullish(),
+  startTime: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const GetCalendarEventsResponse = zod.array(
+  GetCalendarEventsResponseItem,
+);
+
+/**
+ * @summary Create a calendar event
+ */
+export const CreateCalendarEventBody = zod.object({
+  date: zod.string(),
+  title: zod.string(),
+  subject: zod.string().optional(),
+  type: zod.enum(["study", "exam", "homework", "reminder"]),
+  color: zod.string().optional(),
+  startTime: zod.string().optional(),
+});
+
+/**
+ * @summary Delete a calendar event
+ */
+export const DeleteCalendarEventParams = zod.object({
+  id: zod.coerce.number(),
 });

@@ -22,6 +22,7 @@ interface PlanContext {
   goals: string[];
   deadlines: string[];
   dailyStudyHours: number;
+  subjectChapters: Record<string, string[]>;
   mood: string;
   date: string;
   dayOfWeek: string;
@@ -30,12 +31,21 @@ interface PlanContext {
 
 export async function generateDailyPlan(ctx: PlanContext): Promise<TaskInput[]> {
   const moodGuidance: Record<string, string> = {
-    tired: "The student is tired. Generate 4-6 tasks with lighter cognitive load, more breaks, and shorter durations (5-10 min each). Prioritize wellbeing and easy tasks.",
+    tired: "The student is tired. Generate 4-6 tasks with lighter cognitive load, more breaks, and shorter study sessions. Prioritize wellbeing and easy tasks.",
     stressed: "The student is stressed. Generate 4-6 tasks with reduced difficulty, more breaks, and calming wellbeing activities. Avoid hard tasks.",
     neutral: "The student is feeling neutral. Generate 6-8 balanced tasks mixing study, breaks, and wellbeing at moderate difficulty.",
     okay: "The student is feeling okay. Generate 7-9 tasks with a good mix of study, breaks, and wellbeing at moderate difficulty.",
     motivated: "The student is highly motivated. Generate 8-10 tasks with higher difficulty, deeper focus sessions, and more study time. Include some challenging topics.",
   };
+
+  const studyMinutes = Math.round(ctx.dailyStudyHours * 60);
+  const minSession = Math.max(15, Math.round(studyMinutes / 10));
+  const maxSession = Math.max(25, Math.round(studyMinutes / 5));
+
+  const strugglingInfo = Object.entries(ctx.subjectChapters)
+    .filter(([, chapters]) => chapters.length > 0)
+    .map(([subject, chapters]) => `${subject}: struggling with ${chapters.join(", ")}`)
+    .join("\n");
 
   const prompt = `You are an expert student productivity coach. Generate a personalized daily study plan for ${ctx.name}.
 
@@ -44,16 +54,23 @@ Student Profile:
 - Subjects: ${ctx.subjects.join(", ")}
 - Goals: ${ctx.goals.join(", ")}
 - Upcoming deadlines: ${ctx.deadlines.length > 0 ? ctx.deadlines.join(", ") : "None"}
-- Daily study hours: ${ctx.dailyStudyHours}
+- Daily study hours: ${ctx.dailyStudyHours} (${studyMinutes} minutes total)
 - Today's date: ${ctx.date} (${ctx.dayOfWeek})
 - Today's mood: ${ctx.mood}
+${strugglingInfo ? `\nStruggling chapters to prioritize:\n${strugglingInfo}` : ""}
 
 Mood guidance: ${moodGuidance[ctx.mood] || moodGuidance.neutral}
 
 Recent completion history (last 7 days):
 ${ctx.recentHistory.map((h) => `${h.date}: ${h.completed}/${h.total} tasks completed`).join("\n")}
 
-Generate a JSON array of task objects. Each task must be 5-15 minutes. Include study sessions, short breaks, and wellbeing tasks (hydration, stretching, breathing).
+Task duration guidelines based on ${ctx.dailyStudyHours}h study day:
+- Study sessions: ${minSession}-${maxSession} minutes each
+- Break sessions: 5-10 minutes
+- Wellbeing tasks: 5-10 minutes
+- Total study time across all tasks should roughly equal ${studyMinutes} minutes
+
+${strugglingInfo ? "IMPORTANT: Include focused tasks for the struggling chapters listed above — use targeted practice, concept review, or worked examples for those specific topics." : ""}
 
 Return ONLY a valid JSON array with no other text:
 [
@@ -61,9 +78,9 @@ Return ONLY a valid JSON array with no other text:
     "title": "string",
     "subject": "string (subject name or Wellness/Break)",
     "type": "study" | "break" | "wellbeing",
-    "duration_minutes": number (5-15),
+    "duration_minutes": number,
     "difficulty": "easy" | "medium" | "hard",
-    "description": "string (1-2 sentences)"
+    "description": "string (1-2 sentences, mention specific chapter/topic if targeting struggling areas)"
   }
 ]`;
 
@@ -81,7 +98,7 @@ Return ONLY a valid JSON array with no other text:
     return JSON.parse(jsonMatch[0]) as TaskInput[];
   } catch (err) {
     logger.error({ err, responseText }, "Failed to parse plan from AI");
-    return getFallbackPlan(ctx.mood);
+    return getFallbackPlan(ctx.mood, ctx.dailyStudyHours);
   }
 }
 
@@ -100,7 +117,7 @@ Return ONLY a valid JSON object (no other text):
   "title": "string",
   "subject": "string",
   "type": "study" | "break" | "wellbeing",
-  "duration_minutes": number (5-10),
+  "duration_minutes": number (10-15),
   "difficulty": "easy",
   "description": "string"
 }`;
@@ -188,10 +205,7 @@ Data:
 - Recent moods (last 7 days): ${ctx.moodHistory.slice(-7).map((m) => `${m.date}: ${m.mood}`).join(", ")}
 - Task completion (last 7 days): ${ctx.taskHistory.slice(-7).map((t) => `${t.date}: ${t.completed}/${t.total}`).join(", ")}
 
-Generate a single insight that is specific, data-driven, and encouraging. Examples:
-- "You complete more tasks on days you feel 'okay' — tomorrow could be a great study day."
-- "Your streak is going strong! Your best focus window historically is early in the week."
-- "You've been consistent with ${ctx.subjects[0]} — consider deepening that momentum this week."
+Generate a single insight that is specific, data-driven, and encouraging.
 
 Return ONLY the insight text, nothing else.`;
 
@@ -210,13 +224,14 @@ Return ONLY the insight text, nothing else.`;
   }
 }
 
-function getFallbackPlan(mood: string): TaskInput[] {
+function getFallbackPlan(mood: string, dailyStudyHours = 4): TaskInput[] {
+  const sessionLen = Math.max(20, Math.round((dailyStudyHours * 60) / 6));
   const baseplan: TaskInput[] = [
-    { title: "Review notes", subject: "General", type: "study", duration_minutes: 15, difficulty: "easy", description: "Flip through your most recent notes to warm up your brain." },
+    { title: "Review notes", subject: "General", type: "study", duration_minutes: sessionLen, difficulty: "easy", description: "Flip through your most recent notes to warm up your brain." },
     { title: "Drink water and stretch", subject: "Wellness", type: "wellbeing", duration_minutes: 5, difficulty: "easy", description: "Hydrate and do a quick stretch to stay energized." },
-    { title: "Focus reading block", subject: "General", type: "study", duration_minutes: 15, difficulty: "medium", description: "Read a section of your study material with full focus." },
+    { title: "Focus reading block", subject: "General", type: "study", duration_minutes: sessionLen, difficulty: "medium", description: "Read a section of your study material with full focus." },
     { title: "Short break", subject: "Break", type: "break", duration_minutes: 10, difficulty: "easy", description: "Step away from screens and reset." },
-    { title: "Practice problems", subject: "General", type: "study", duration_minutes: 15, difficulty: "medium", description: "Work through a few practice questions to test your understanding." },
+    { title: "Practice problems", subject: "General", type: "study", duration_minutes: sessionLen, difficulty: "medium", description: "Work through a few practice questions to test your understanding." },
   ];
 
   if (mood === "tired" || mood === "stressed") {
@@ -225,7 +240,7 @@ function getFallbackPlan(mood: string): TaskInput[] {
   if (mood === "motivated") {
     return [
       ...baseplan,
-      { title: "Deep dive session", subject: "General", type: "study", duration_minutes: 15, difficulty: "hard", description: "Tackle your most challenging topic with full concentration." },
+      { title: "Deep dive session", subject: "General", type: "study", duration_minutes: sessionLen + 10, difficulty: "hard", description: "Tackle your most challenging topic with full concentration." },
       { title: "Breathing exercise", subject: "Wellness", type: "wellbeing", duration_minutes: 5, difficulty: "easy", description: "4-7-8 breathing to reset and refocus." },
     ];
   }

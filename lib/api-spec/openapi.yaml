@@ -21,6 +21,8 @@ tags:
     description: AI coach chat operations
   - name: dashboard
     description: Dashboard summary operations
+  - name: calendar
+    description: Calendar event operations
 paths:
   /healthz:
     get:
@@ -423,6 +425,65 @@ paths:
               schema:
                 $ref: "#/components/schemas/AiInsight"
 
+  /calendar-events:
+    get:
+      operationId: getCalendarEvents
+      tags: [calendar]
+      summary: Get calendar events for a month
+      parameters:
+        - name: month
+          in: query
+          schema:
+            type: string
+            description: "Month in YYYY-MM format, defaults to current month"
+      responses:
+        "200":
+          description: Calendar events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CalendarEvent"
+    post:
+      operationId: createCalendarEvent
+      tags: [calendar]
+      summary: Create a calendar event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCalendarEventBody"
+      responses:
+        "201":
+          description: Event created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarEvent"
+
+  /calendar-events/{id}:
+    delete:
+      operationId: deleteCalendarEvent
+      tags: [calendar]
+      summary: Delete a calendar event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Event deleted
+        "404":
+          description: Event not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -464,6 +525,12 @@ components:
             type: string
         dailyStudyHours:
           type: number
+        subjectChapters:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
         createdAt:
           type: string
       required:
@@ -474,6 +541,7 @@ components:
         - goals
         - deadlines
         - dailyStudyHours
+        - subjectChapters
         - createdAt
 
     CreateProfileBody:
@@ -526,6 +594,12 @@ components:
             type: string
         dailyStudyHours:
           type: number
+        subjectChapters:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
 
     MoodLog:
       type: object
@@ -795,3 +869,54 @@ components:
       required:
         - insight
         - generatedAt
+
+    CalendarEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        title:
+          type: string
+        subject:
+          type: string
+          nullable: true
+        type:
+          type: string
+          enum: [study, exam, homework, reminder]
+        color:
+          type: string
+          nullable: true
+        startTime:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - date
+        - title
+        - type
+        - createdAt
+
+    CreateCalendarEventBody:
+      type: object
+      properties:
+        date:
+          type: string
+        title:
+          type: string
+        subject:
+          type: string
+        type:
+          type: string
+          enum: [study, exam, homework, reminder]
+        color:
+          type: string
+        startTime:
+          type: string
+      required:
+        - date
+        - title
+        - type
