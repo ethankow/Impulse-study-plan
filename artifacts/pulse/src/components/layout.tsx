@@ -18,15 +18,16 @@ export function Layout({
 
   if (!showNav || fullscreen) {
     return (
-      <div className="min-h-screen w-full bg-background flex items-center justify-center">
+      <div className="min-h-screen w-full bg-background flex items-center justify-center relative overflow-hidden">
+        <div className="aurora-blob" aria-hidden="true" />
         <AnimatePresence mode="wait">
           <motion.main
             key={location}
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
-            className="w-full flex flex-col"
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            className="relative z-10 w-full flex flex-col"
           >
             {children}
           </motion.main>
@@ -36,16 +37,17 @@ export function Layout({
   }
 
   return (
-    <div className="min-h-screen w-full bg-background flex">
+    <div className="min-h-screen w-full bg-background flex relative overflow-hidden">
+      <div className="aurora-blob" aria-hidden="true" />
       <SidebarNav />
-      <div className="flex-1 flex flex-col ml-56">
+      <div className="flex-1 flex flex-col ml-56 relative z-10">
         <AnimatePresence mode="wait">
           <motion.main
             key={location}
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             className="flex-1 flex flex-col min-h-screen"
           >
             {children}

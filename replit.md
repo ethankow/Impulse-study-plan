@@ -33,14 +33,18 @@ Pulse is an AI-powered student productivity and well-being app. It adapts to a s
 
 ## Design System
 
-- **Light/Dark toggle** — in sidebar; light mode is default. 300ms ease transitions on all color properties.
-- **Light mode**: warm off-white background `#f5f4f0`, white cards `#ffffff`, fine 1px warm-grey borders, deep charcoal `#1a1916` headings
-- **Dark mode**: deep warm charcoal `#111110` background, slightly lighter `#1c1b19` cards, warm-grey borders
-- **Typography**: Playfair Display serif (h1/h2/h3, line-height 1.2), Inter sans (body, line-height 1.6)
-- **Accent**: Dusty rose `#e8a598` primary in both modes; sage green for completions
-- **Cards**: `border-radius 12px`, spacious 24-32px padding, subtle shadows, no heavy borders; `hover-lift` utility adds `translateY -2px`
-- **`editorial-label`**: Small-caps uppercase tracking-wide muted section labels
-- **Progress page**: Level/XP bar, 4 editorial stat cards (Playfair 48px), mood area chart + consistency bar chart, hexagonal achievement badges with hover tooltips, editorial quote
+- **Light/Dark toggle** — in sidebar; dark is default. 300ms ease on all color transitions.
+- **Dark mode** (default): near-black `#0a0a0f` bg, dark cards `#111118`, `#1f1f2e` borders
+- **Light mode**: cool white `#f8f8fc` bg, white cards, `#e2e2ee` borders
+- **Primary accent**: electric teal `#00c9a7` — glows, active states, XP bar, teal chart fills; box-shadow `0 0 20px rgba(0,201,167,0.35)`
+- **Secondary accent**: warm amber `#f5a623` — streak, achievements, XP fill
+- **Typography**: Fraunces serif (h1/h2/h3, display numbers), Inter sans (body, labels)
+- **Aurora blob**: animated radial gradient blob fixed behind every page — slowly drifts with blur 72px
+- **XP bar shimmer**: continuous CSS shimmer sweep on the teal XP fill
+- **Stat cards**: pulsing amber glow on streak card, teal glow on others
+- **Achievement badges**: hexagonal SVG badges with teal/amber gradient fill, glow tooltips on hover
+- **Active nav**: teal left border `2px`, subtle teal inset glow
+- **`hover-lift`**: `translateY -2px` + deepened teal shadow on hover
 
 ## Data Models
 

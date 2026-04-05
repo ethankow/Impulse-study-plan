@@ -20,26 +20,43 @@ export function SidebarNav() {
   const isDark = theme === "dark";
 
   return (
-    <aside className="fixed top-0 left-0 h-full w-52 border-r border-sidebar-border bg-sidebar flex flex-col z-40">
+    <aside
+      className="fixed top-0 left-0 h-full w-52 flex flex-col z-40"
+      style={{ background: "hsl(var(--sidebar))", borderRight: "1px solid hsl(var(--sidebar-border))" }}
+    >
       {/* Branding */}
       <div className="px-5 pt-7 pb-4">
         <div className="flex items-center gap-2.5 mb-0.5">
-          <div className="w-6 h-6 rounded-md bg-primary/15 flex items-center justify-center">
-            <Zap className="w-3.5 h-3.5 text-primary" strokeWidth={2.5} />
+          <div
+            className="w-6 h-6 rounded-md flex items-center justify-center"
+            style={{ background: "rgba(0,201,167,0.15)", boxShadow: "0 0 10px rgba(0,201,167,0.25)" }}
+          >
+            <Zap className="w-3.5 h-3.5" style={{ color: "hsl(var(--primary))" }} strokeWidth={2.5} />
           </div>
-          <span className="font-serif text-base text-foreground tracking-tight">Pulse</span>
+          <span className="font-serif text-base tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Pulse</span>
         </div>
-        <p className="text-[10px] text-muted-foreground pl-[34px] tracking-widest uppercase font-medium opacity-60">Student Companion</p>
+        <p className="text-[10px] pl-[34px] tracking-widest uppercase font-medium opacity-40" style={{ color: "hsl(var(--muted-foreground))" }}>
+          Student Companion
+        </p>
       </div>
 
-      {/* Light/dark toggle — near the top per spec */}
+      {/* Light/dark toggle */}
       <div className="px-3 pb-3">
         <button
           onClick={() => setTheme(isDark ? "light" : "dark")}
-          className={cn(
-            "w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium transition-colors",
-            "text-muted-foreground hover:text-foreground hover:bg-muted"
-          )}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium cursor-pointer"
+          style={{
+            color: "hsl(var(--muted-foreground))",
+            transition: "color 150ms ease, background 150ms ease",
+          }}
+          onMouseEnter={(e) => {
+            (e.currentTarget as HTMLButtonElement).style.color = "hsl(var(--primary))";
+            (e.currentTarget as HTMLButtonElement).style.background = "hsl(var(--sidebar-accent))";
+          }}
+          onMouseLeave={(e) => {
+            (e.currentTarget as HTMLButtonElement).style.color = "hsl(var(--muted-foreground))";
+            (e.currentTarget as HTMLButtonElement).style.background = "transparent";
+          }}
           title={isDark ? "Switch to light mode" : "Switch to dark mode"}
         >
           {isDark
@@ -51,7 +68,7 @@ export function SidebarNav() {
       </div>
 
       <div className="px-3 mb-2">
-        <div className="h-px bg-sidebar-border" />
+        <div className="h-px" style={{ background: "hsl(var(--sidebar-border))" }} />
       </div>
 
       {/* Navigation */}
@@ -61,17 +78,32 @@ export function SidebarNav() {
           return (
             <Link key={item.href} href={item.href}>
               <div
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-colors cursor-pointer",
-                  isActive
-                    ? "bg-primary/12 text-primary font-medium"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted font-normal"
-                )}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm cursor-pointer relative overflow-hidden"
+                style={{
+                  background: isActive ? "rgba(0,201,167,0.08)" : "transparent",
+                  color: isActive ? "hsl(var(--primary))" : "hsl(var(--muted-foreground))",
+                  fontWeight: isActive ? 500 : 400,
+                  borderLeft: isActive ? "2px solid hsl(var(--primary))" : "2px solid transparent",
+                  boxShadow: isActive ? "inset 3px 0 12px rgba(0,201,167,0.12)" : "none",
+                  transition: "all 150ms ease",
+                }}
+                onMouseEnter={(e) => {
+                  if (!isActive) {
+                    (e.currentTarget as HTMLDivElement).style.color = "hsl(var(--foreground))";
+                    (e.currentTarget as HTMLDivElement).style.background = "hsl(var(--sidebar-accent))";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isActive) {
+                    (e.currentTarget as HTMLDivElement).style.color = "hsl(var(--muted-foreground))";
+                    (e.currentTarget as HTMLDivElement).style.background = "transparent";
+                  }
+                }}
               >
                 <item.icon
-                  className={cn("shrink-0", isActive ? "text-primary" : "text-muted-foreground")}
                   size={15}
-                  strokeWidth={isActive ? 2 : 1.75}
+                  strokeWidth={isActive ? 2.2 : 1.75}
+                  style={{ color: isActive ? "hsl(var(--primary))" : "currentColor", flexShrink: 0 }}
                 />
                 {item.label}
               </div>
@@ -80,8 +112,8 @@ export function SidebarNav() {
         })}
       </nav>
 
-      <div className="px-3 pb-4 pt-3 border-t border-sidebar-border">
-        <p className="text-[10px] text-muted-foreground/40 text-center tracking-widest uppercase">
+      <div className="px-3 pb-4 pt-3" style={{ borderTop: "1px solid hsl(var(--sidebar-border))" }}>
+        <p className="text-[10px] text-center tracking-widest uppercase opacity-30" style={{ color: "hsl(var(--muted-foreground))" }}>
           pulse · 2026
         </p>
       </div>

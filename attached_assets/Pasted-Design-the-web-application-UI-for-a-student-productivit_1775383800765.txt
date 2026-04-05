@@ -1,0 +1,85 @@
+Design the web application UI for a student productivity app targeting a Gen Z audience. The aesthetic is dark, glowing, and vibrant — inspired by modern AI SaaS products. It should feel like a living, breathing app, not a static page. Mature but electric. Think deep dark backgrounds with rich glowing color accents that pulse with subtle life.
+
+REFERENCE AESTHETIC
+The overall feel should match high-end AI learning platforms — dark near-black backgrounds, bold glowing typography, vivid accent colors that bleed light into the surrounding UI, floating UI elements with depth, and a sense that the interface is alive. Every screen should feel premium and visually exciting without being cluttered.
+
+COLOR PALETTE — LIGHT & DARK MODE
+The app must support both light and dark mode with a toggle in the sidebar. Dark mode is the default.
+Dark Mode (Default):
+Background: deep near-black (#0a0a0f) — cold and spacious
+Secondary background / cards: (#111118) with soft 1px borders in (#1f1f2e)
+Primary accent: electric teal (#00c9a7) — used for glows, active states, highlights, buttons, and chart fills
+Secondary accent: warm amber (#f5a623) — used for streak indicators, XP bar, achievement badges
+Text: bright off-white (#f0f0f5) for headings, soft grey (#8888a0) for body
+Glow effects: teal glow on active sidebar items, buttons, and key stats — box-shadow: 0 0 20px rgba(0, 201, 167, 0.35)
+Subtle aurora blob in the background — a very large, heavily blurred teal/violet radial gradient sitting behind the hero area of each page, giving the sense of atmospheric light
+Light Mode:
+Background: cool white (#f8f8fc)
+Cards: pure white (#ffffff) with 1px borders in (#e2e2ee)
+Same electric teal and amber accents — they translate cleanly to light mode
+Text: deep navy-black (#0f0f1a) for headings, medium grey (#5a5a72) for body
+Glow effects are softened but still present — teal accents still glow subtly on hover and active states
+Transition between modes: smooth 300ms ease on all color properties
+
+TYPOGRAPHY
+Headings (H1, H2): Fraunces — bold, high contrast, editorial
+Body, labels, UI text: Inter — clean, neutral, readable
+Large display numbers (stats, XP level): Fraunces at 64px+ with teal or amber color
+Generous line height: 1.6 for body, 1.2 for display
+Letter spacing on uppercase labels: +0.08em
+Maximum 3 font sizes per screen
+
+LAYOUT & COMPONENTS
+Persistent left sidebar: 240px, dark (#0d0d14), contains nav icons + labels, user profile at bottom, light/dark toggle near top
+Active sidebar item has a teal left border glow and slightly lighter background
+Main content uses an asymmetric bento grid — cards of varying widths, intentionally laid out
+Cards: border-radius 16px, 24–32px internal padding, dark card background with subtle border
+Hover states: gentle card lift (translateY -2px) + deepened teal glow on border
+Buttons: primary button is solid teal with a glowing teal shadow; secondary button is dark with a 1px teal border
+All transitions use smooth ease curves — physics-based, never linear
+Micro-animations everywhere: task completion triggers a brief teal ripple, mood selection pulses with a glow ring, charts animate in on page load
+
+PROGRESS PAGE — GAMIFIED ACHIEVEMENT SYSTEM
+This page needs to feel like a living game HUD crossed with a premium analytics dashboard. It should feel exciting to open — like checking your stats after a session. Use motion, glow, and bold visuals to make students feel the weight of their progress. Not childish — think the aesthetic of a dark-mode game dashboard or a ranked profile screen.
+Level & XP Bar (top of page, full width):
+Large, cinematic level display: "Level 4 — Scholar" in Fraunces, 48px, glowing teal
+Beneath it, a sleek glowing XP progress bar — teal fill with an animated shimmer moving across it continuously
+The bar shows current XP / XP needed for next level, with the next level label shown faintly at the right end
+Level progression titles: Novice → Scholar → Focused → Relentless → Mastered
+On page load, the bar animates filling up from the previous level milestone — satisfying and smooth
+Stats Row (below XP bar):
+4 bento stat cards in a horizontal row: Current Streak 🔥, Total Tasks Done, Habits Maintained, Consistency Score
+Each card has a large glowing Fraunces number (64px) in either teal or amber depending on the stat type
+Streak card pulses with a subtle amber outer glow animation — like it's alive
+Cards have a very subtle inner gradient from the accent color at low opacity, giving each a slight tinted feel
+Charts Section (mid page, 2-column bento):
+Left: Mood trend line chart (30 days) — smooth curves, teal line, glowing data points, dark grid lines barely visible
+Right: Study consistency bar chart — teal bars for completed days, dark muted bars for missed days
+Both charts animate in on page load with a draw-in effect
+Chart tooltips are styled dark with teal borders — no default chart.js styling
+Achievement Badges (lower section):
+Grid of hexagonal achievement badges — styled like dark collectible coins or rank emblems, not cartoon medals
+Locked badges: fully desaturated, dark grey, faint lock icon, 40% opacity — but still visible enough to create desire
+Unlocked badges: filled with a teal or amber gradient depending on badge type, subtle outer glow, feel premium and earned
+Badge names are short and editorial: "First Light", "Seven Strong", "Deep Focus", "Unshakeable", "The Long Game", "Night Owl", "Momentum"
+When a badge is newly unlocked, it animates in with a burst glow effect — not confetti, just a clean radial light pulse
+Hovering a locked badge shows unlock condition in a sleek tooltip
+Hovering an unlocked badge shows unlock date and a short congratulations line
+AI Insight Card (top of page, above XP bar):
+Full-width dark card with a very subtle teal-to-transparent left border glow
+Large italic Fraunces pull quote, white text: "You've completed tasks 4 days in a row. Your strongest study window is 7–9pm — your next plan reflects this."
+Feels like a magazine callout, not a chatbot message
+
+LIVENESS & ANIMATION GUIDELINES
+The app should never feel static. Implement the following to make the UI feel alive:
+Subtle animated aurora gradient blob in the background of every page — very large, heavily blurred, slowly drifting — barely visible but adds atmospheric depth
+XP bar has a continuous slow shimmer animation
+Streak stat card has a slow pulsing amber glow
+Newly completed tasks trigger a teal checkmark ripple animation
+Charts draw in on mount with a smooth ease animation
+Badge unlock triggers a radial glow burst
+Page transitions use a smooth fade + slight upward slide (translateY 8px → 0)
+All hover interactions respond within 150ms — nothing feels sluggish
+
+OVERALL FEEL
+If this app were a physical object, it would be a premium matte black device with glowing teal trim — the kind of thing that looks expensive in the dark. It should feel like the love child of a high-end AI SaaS product and a dark-mode game dashboard. Gen Z students should want to screenshot it. The glowing teal is the soul of the UI — it should feel like the app is powered by something intelligent.
