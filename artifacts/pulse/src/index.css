@@ -159,8 +159,8 @@
   --elevate-1: rgba(240,240,245, .03);
   --elevate-2: rgba(240,240,245, .06);
 
-  /* Deep near-black #0a0a0f */
-  --background: 245 20% 5.5%;        /* #0a0a0f */
+  /* Greyish dark background — lighter than before */
+  --background: 240 15% 14%;        /* lighter grey-dark */
   --foreground: 240 30% 95%;         /* #f0f0f5 */
   --border: 240 20% 14.5%;           /* #1f1f2e */
 
@@ -168,7 +168,7 @@
   --card-foreground: 240 30% 95%;
   --card-border: 240 20% 14.5%;
 
-  --sidebar: 240 22% 7%;             /* #0d0d14 */
+  --sidebar: 240 18% 12%;            /* lighter sidebar grey */
   --sidebar-foreground: 240 30% 95%;
   --sidebar-border: 240 18% 12%;
   --sidebar-primary: 168 100% 39%;   /* electric teal */
@@ -219,6 +219,15 @@
   --glow-primary: 0 0 20px rgba(0, 201, 167, 0.35);
   --glow-primary-md: 0 0 32px rgba(0, 201, 167, 0.50);
   --glow-amber: 0 0 20px rgba(245, 166, 35, 0.40);
+}
+
+/* Button glow on hover in dark mode */
+.dark button:hover {
+  box-shadow: var(--glow-primary, 0 0 20px rgba(0, 201, 167, 0.35));
+}
+
+.dark [class*="bg-primary"]:hover {
+  box-shadow: var(--glow-primary, 0 0 20px rgba(0, 201, 167, 0.35));
 }
 
 /* ── KEYFRAMES ──────────────────────────────────────────────────────────── */
