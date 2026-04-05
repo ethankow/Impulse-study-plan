@@ -23,17 +23,29 @@ Pulse is an AI-powered student productivity and well-being app. It adapts to a s
 
 1. **Onboarding**: Multi-step form with back navigation, captures name, level, subjects (with custom "other" subject input), goals, deadlines, study hours
 2. **Mood Check-In**: Daily full-screen mood selection (5 options) with instant plan generation; supports forced re-check-in via `/?force=1`
-3. **Daily Plan**: AI-generated task cards with Done/Too Hard actions; expandable step-by-step guidance per task; "New check-in" and "Log end-of-day mood" buttons regenerate the plan
-4. **AI Coach**: Conversational chat powered by Claude with student-aware context
-5. **Progress Dashboard**: Gradient motivational quotes banner, charts for mood patterns, task consistency, streak, habit rate, plus quote wall
-6. **Habit Tracker**: Daily habit checklist with completion tracking
-7. **Settings**: Edit education system, academic level, subjects (including custom), daily study hours, and manage deadlines with a calendar picker
+3. **Daily Plan**: AI-generated task cards with Done/Too Hard actions; expandable step-by-step guidance per task; per-task countdown timer with arc progress ring (MM:SS, start/pause/reset); task durations scaled to dailyStudyHours; "New check-in" and "Log end-of-day mood" buttons regenerate the plan
+4. **Calendar**: Full monthly calendar view with event creation/deletion; click any day to add study sessions, exams, homework, or reminders; upcoming deadlines panel; subject selector for events; profile deadlines surfaced in sidebar
+5. **Subjects Overview**: Per-subject cards with task-completion progress bars, hours studied, and tasks-done stats; "Manage chapters" drawer per subject to mark struggling chapters; struggling chapters stored on profile and fed into AI plan generation
+6. **AI Coach**: Conversational chat powered by Claude with student-aware context
+7. **Progress Dashboard**: Gradient motivational quotes banner, charts for mood patterns, task consistency, streak, habit rate, plus quote wall
+8. **Habit Tracker**: Daily habit checklist with completion tracking
+9. **Settings**: Edit education system, academic level, subjects (including custom), daily study hours, and manage deadlines with a calendar picker
+
+## Design System
+
+- **Always dark** — background `#111110` (warm charcoal), no light mode
+- **Typography**: Playfair Display serif for h1/h2/h3, Inter for body
+- **Accent**: Dusty rose `#e8a598` (primary), sage green `hsl(156 18% 58%)` for completions
+- **Cards**: Subtle background shifts, fine 1px dividers — no heavy borders
+- **`editorial-label`**: Small-caps uppercase tracking-wide muted utility class for section labels
+- **Mood cards**: Muted tinted backgrounds matching the editorial palette (no colorful gradients)
 
 ## Data Models
 
-- `users` — profile (name, level, subjects, goals, deadlines, dailyStudyHours)
+- `users` — profile (name, level, subjects, goals, deadlines, dailyStudyHours, subjectChapters jsonb)
 - `mood_logs` — daily mood entries
 - `tasks` — AI-generated micro-habit tasks per day
+- `calendar_events` — user calendar entries (date, title, subject, type, color, startTime)
 - `habits` + `habit_logs` — recurring habits and completion tracking
 - `chat_messages` — AI coach conversation history
 

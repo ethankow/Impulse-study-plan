@@ -9,11 +9,11 @@ import { format } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
 
 const MOODS = [
-  { value: "motivated", emoji: "🔥", label: "Motivated", sub: "Ready to crush it", color: "bg-purple-500/10 text-purple-700 border-purple-200 hover:border-purple-400 dark:text-purple-300 dark:border-purple-800 dark:hover:border-purple-600" },
-  { value: "okay", emoji: "🙂", label: "Okay", sub: "Feeling pretty good", color: "bg-green-500/10 text-green-700 border-green-200 hover:border-green-400 dark:text-green-300 dark:border-green-800 dark:hover:border-green-600" },
-  { value: "neutral", emoji: "😐", label: "Neutral", sub: "Just getting through", color: "bg-gray-500/10 text-gray-700 border-gray-200 hover:border-gray-400 dark:text-gray-300 dark:border-gray-800 dark:hover:border-gray-600" },
-  { value: "stressed", emoji: "😰", label: "Stressed", sub: "A lot on my plate", color: "bg-orange-500/10 text-orange-700 border-orange-200 hover:border-orange-400 dark:text-orange-300 dark:border-orange-800 dark:hover:border-orange-600" },
-  { value: "tired", emoji: "😴", label: "Tired", sub: "Low energy today", color: "bg-blue-500/10 text-blue-700 border-blue-200 hover:border-blue-400 dark:text-blue-300 dark:border-blue-800 dark:hover:border-blue-600" },
+  { value: "motivated", emoji: "🔥", label: "Motivated", sub: "Ready to crush it", color: "bg-primary/10 text-primary border-primary/25 hover:bg-primary/15 hover:border-primary/40" },
+  { value: "okay", emoji: "🙂", label: "Okay", sub: "Feeling pretty good", color: "bg-[hsl(156_18%_10%)] text-[hsl(156_18%_65%)] border-[hsl(156_18%_22%)] hover:bg-[hsl(156_18%_13%)] hover:border-[hsl(156_18%_30%)]" },
+  { value: "neutral", emoji: "😐", label: "Neutral", sub: "Just getting through", color: "bg-card text-foreground border-border hover:bg-muted hover:border-border" },
+  { value: "stressed", emoji: "😰", label: "Stressed", sub: "A lot on my plate", color: "bg-amber-500/10 text-amber-300 border-amber-500/20 hover:bg-amber-500/15 hover:border-amber-500/35" },
+  { value: "tired", emoji: "😴", label: "Tired", sub: "Low energy today", color: "bg-card text-muted-foreground border-border hover:bg-muted hover:border-border hover:text-foreground" },
 ] as const;
 
 export default function Home() {
@@ -114,7 +114,7 @@ export default function Home() {
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.1 + index * 0.07 }}
                 onClick={() => handleMoodSelect(mood.value)}
-                className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl border-2 transition-all duration-200 active:scale-[0.99] hover:scale-[1.01] hover:shadow-md ${mood.color}`}
+                className={`w-full flex items-center gap-4 px-5 py-4 rounded-lg border transition-all duration-200 active:scale-[0.99] ${mood.color}`}
               >
                 <span className="text-3xl">{mood.emoji}</span>
                 <div className="text-left">
