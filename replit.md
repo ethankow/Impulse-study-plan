@@ -33,12 +33,14 @@ Pulse is an AI-powered student productivity and well-being app. It adapts to a s
 
 ## Design System
 
-- **Always dark** — background `#111110` (warm charcoal), no light mode
-- **Typography**: Playfair Display serif for h1/h2/h3, Inter for body
-- **Accent**: Dusty rose `#e8a598` (primary), sage green `hsl(156 18% 58%)` for completions
-- **Cards**: Subtle background shifts, fine 1px dividers — no heavy borders
-- **`editorial-label`**: Small-caps uppercase tracking-wide muted utility class for section labels
-- **Mood cards**: Muted tinted backgrounds matching the editorial palette (no colorful gradients)
+- **Light/Dark toggle** — in sidebar; light mode is default. 300ms ease transitions on all color properties.
+- **Light mode**: warm off-white background `#f5f4f0`, white cards `#ffffff`, fine 1px warm-grey borders, deep charcoal `#1a1916` headings
+- **Dark mode**: deep warm charcoal `#111110` background, slightly lighter `#1c1b19` cards, warm-grey borders
+- **Typography**: Playfair Display serif (h1/h2/h3, line-height 1.2), Inter sans (body, line-height 1.6)
+- **Accent**: Dusty rose `#e8a598` primary in both modes; sage green for completions
+- **Cards**: `border-radius 12px`, spacious 24-32px padding, subtle shadows, no heavy borders; `hover-lift` utility adds `translateY -2px`
+- **`editorial-label`**: Small-caps uppercase tracking-wide muted section labels
+- **Progress page**: Level/XP bar, 4 editorial stat cards (Playfair 48px), mood area chart + consistency bar chart, hexagonal achievement badges with hover tooltips, editorial quote
 
 ## Data Models
 

@@ -1,0 +1,57 @@
+Design the application UI for a student productivity app targeting a Gen Z audience. The aesthetic should feel mature, editorial, and refined — like a high-end digital journal that takes itself seriously, but is still visually exciting enough to feel fresh and modern.
+
+LIGHT / DARK MODE
+The app must support both light and dark mode with a toggle accessible from the sidebar. Both modes should feel equally polished — light mode is the default.
+Light Mode:
+Background: warm off-white (#f5f4f0) with a very subtle warm paper texture feel
+Cards: pure white (#ffffff) with fine 1px borders in light warm grey (#e8e6e0)
+Text: deep charcoal (#1a1916) for headings, medium grey (#6b6860) for body
+Accents: dusty rose (#e8a598) or sage green (#8aad9f) used sparingly
+Shadows: soft and warm, low spread, never harsh
+Dark Mode:
+Background: deep warm charcoal (#111110)
+Cards: slightly lighter charcoal (#1c1b19) with 1px warm grey borders (#2e2c28)
+Text: warm off-white (#f0ede8) for headings, muted warm grey (#9e9b94) for body
+Same accent colors as light mode — dusty rose and sage green translate well to both
+No pure blacks or cold greys anywhere — keep all tones warm
+Both modes share the same layout, spacing, and typographic hierarchy. The transition between modes should be smooth with a 300ms ease CSS transition on all color properties.
+
+TYPOGRAPHY
+Headings (H1, H2): Fraunces or Playfair Display — bold weight, high contrast, editorial feel
+Body, labels, UI text: Inter — clean, neutral, highly readable
+Use significant size contrast between headings and body (e.g. H1 at 48px, body at 15px)
+Line height is generous — 1.6 for body, 1.2 for display headings
+Letter spacing on uppercase labels: +0.08em
+No more than 3 font sizes on any single screen to maintain visual calm
+
+LAYOUT & COMPONENTS
+Persistent left sidebar: 240px wide, contains navigation with icons and labels, user profile at the bottom, light/dark toggle near the top
+Main content area uses a bento-style asymmetric grid — cards of varying sizes arranged intentionally, not uniformly
+Cards have border-radius of 16px, generous internal padding (24–32px), and feel spacious
+Hover states are subtle — a gentle lift effect (translateY -2px) with a slightly deeper shadow
+Transitions and animations use ease curves, never linear — physics-based and smooth
+Dividers are used instead of heavy card borders wherever possible
+
+PROGRESS PAGE — GAMIFIED ACHIEVEMENT SYSTEM
+The progress page should feel like a mature achievement system — think Steam achievements or Duolingo's streak system, but stripped of any childishness. The goal is to make students feel genuinely accomplished, not patronized.
+Design the progress page with the following:
+Stats Row (top of page):
+A horizontal row of 4 large bento stat cards showing: Current Streak, Total Tasks Completed, Habits Maintained, and Overall Consistency Score
+Each stat uses a large editorial number (Fraunces, 64px) with a small label beneath it in Inter
+Streak card includes a small subtle flame icon — minimal, not cartoonish
+Mood & Study Charts (middle section):
+Mood trend line chart (past 30 days) — smooth curves, dots on data points, styled in the accent color palette
+Study consistency bar chart — clean, minimal, bars in sage green with muted unfilled bars for missed days
+Both charts sit side by side in a 2-column bento layout
+Achievement Badges (lower section):
+A grid of achievement badges the student can unlock — styled like premium collectible stamps or wax seals, not cartoon medals
+Each badge is circular or hexagonal, monochromatic until unlocked, then filled with warm color and a subtle glow
+Badge names are short and editorial: "First Light", "Seven Strong", "Deep Focus", "Unshakeable", "The Long Game"
+Locked badges appear faded and greyscale with a small lock icon — not blocked out entirely, just visually dimmed to create aspiration
+Hovering an unlocked badge shows a small tooltip with the unlock condition and the date it was earned
+Hovering a locked badge shows what's needed to unlock it
+Level & XP Bar:
+A thin, elegant XP progress bar near the top of the page — not a chunky game bar, but a refined linear indicator
+Label reads something like "Level 4 — Scholar" with the next level shown subtly at the end of the bar
+Level titles should feel mature: Novice → Scholar → Focused → Relentless → Mastered
+The bar fills in the accent color with a smooth animation on page load

@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
-import { CalendarDays, MessageSquare, BarChart2, CheckSquare, Zap, Settings, BookOpen, Calendar } from "lucide-react";
+import { CalendarDays, MessageSquare, BarChart2, CheckSquare, Zap, Settings, BookOpen, Calendar, Sun, Moon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTheme } from "next-themes";
 
 const NAV_ITEMS = [
   { href: "/", icon: Zap, label: "Check In" },
@@ -15,23 +16,45 @@ const NAV_ITEMS = [
 
 export function SidebarNav() {
   const [location] = useLocation();
+  const { theme, setTheme } = useTheme();
+  const isDark = theme === "dark";
 
   return (
-    <aside className="fixed top-0 left-0 h-full w-52 border-r border-border bg-sidebar flex flex-col z-40">
-      <div className="px-5 pt-8 pb-5">
-        <div className="flex items-center gap-2.5 mb-1">
+    <aside className="fixed top-0 left-0 h-full w-52 border-r border-sidebar-border bg-sidebar flex flex-col z-40">
+      {/* Branding */}
+      <div className="px-5 pt-7 pb-4">
+        <div className="flex items-center gap-2.5 mb-0.5">
           <div className="w-6 h-6 rounded-md bg-primary/15 flex items-center justify-center">
             <Zap className="w-3.5 h-3.5 text-primary" strokeWidth={2.5} />
           </div>
           <span className="font-serif text-base text-foreground tracking-tight">Pulse</span>
         </div>
-        <p className="text-[11px] text-muted-foreground pl-[34px] tracking-wide uppercase font-medium">Student Companion</p>
+        <p className="text-[10px] text-muted-foreground pl-[34px] tracking-widest uppercase font-medium opacity-60">Student Companion</p>
       </div>
 
-      <div className="px-3 mb-3">
-        <div className="h-px bg-border" />
+      {/* Light/dark toggle — near the top per spec */}
+      <div className="px-3 pb-3">
+        <button
+          onClick={() => setTheme(isDark ? "light" : "dark")}
+          className={cn(
+            "w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium transition-colors",
+            "text-muted-foreground hover:text-foreground hover:bg-muted"
+          )}
+          title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+        >
+          {isDark
+            ? <Sun className="w-3.5 h-3.5 shrink-0" />
+            : <Moon className="w-3.5 h-3.5 shrink-0" />
+          }
+          <span>{isDark ? "Light mode" : "Dark mode"}</span>
+        </button>
       </div>
 
+      <div className="px-3 mb-2">
+        <div className="h-px bg-sidebar-border" />
+      </div>
+
+      {/* Navigation */}
       <nav className="flex-1 px-2 py-1 space-y-px overflow-y-auto">
         {NAV_ITEMS.map((item) => {
           const isActive = location === item.href;
@@ -39,7 +62,7 @@ export function SidebarNav() {
             <Link key={item.href} href={item.href}>
               <div
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-all duration-150 cursor-pointer",
+                  "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-colors cursor-pointer",
                   isActive
                     ? "bg-primary/12 text-primary font-medium"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted font-normal"
@@ -57,8 +80,8 @@ export function SidebarNav() {
         })}
       </nav>
 
-      <div className="px-3 pb-4 pt-3 border-t border-border">
-        <p className="text-[10px] text-muted-foreground/50 text-center tracking-widest uppercase">
+      <div className="px-3 pb-4 pt-3 border-t border-sidebar-border">
+        <p className="text-[10px] text-muted-foreground/40 text-center tracking-widest uppercase">
           pulse · 2026
         </p>
       </div>
