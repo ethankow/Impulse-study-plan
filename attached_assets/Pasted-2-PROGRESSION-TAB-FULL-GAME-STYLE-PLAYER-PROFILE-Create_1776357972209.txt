@@ -1,0 +1,41 @@
+2. PROGRESSION TAB — FULL GAME-STYLE PLAYER PROFILE
+Create a brand new dedicated tab in the sidebar. Name it "Rank" with a trophy or shield icon. This is separate from the existing Progress/stats tab. This tab is entirely focused on gamified player identity and achievement.
+Player Card (top of page):
+A large styled player card — similar to a FIFA Ultimate Team card or NBA 2K player card
+Displays: Player name, profile avatar, current rank title, overall rating score (0–99 scale), and current level
+The card has a premium dark finish with a glowing teal or amber border depending on rank tier
+Rank tiers with distinct visual treatments:
+🪨 Rookie (Level 1–5) — grey card, no glow
+🥉 Scholar (Level 6–15) — bronze tint, warm glow
+🥈 Focused (Level 16–30) — silver card, cool glow
+🥇 Relentless (Level 31–50) — gold card, amber glow
+💎 Mastered (Level 51+) — prismatic dark card, teal + amber dual glow
+Player Statistics (FIFA/2K style attribute bars): Display 6 core stats as animated horizontal attribute bars with a numeric score (0–99) for each, calculated from real in-app behavior:
+Consistency — based on daily task completion rate
+Focus — based on study session length and completion
+Momentum — based on current and longest streak
+Adaptability — based on how often the user adjusts and completes swapped tasks
+Discipline — based on habit tracker completion rate
+Growth — based on overall XP earned over time
+Each stat bar animates on page load, filling from 0 to the actual value with a smooth ease. The bars are styled in the app's teal/amber color system.
+XP & Level System:
+Every completed task awards XP (standard task = 10 XP, hard task = 25 XP, habit = 5 XP, streak bonus = 50 XP/day)
+XP bar is shown prominently on the Rank page — glowing teal fill with shimmer animation
+Level titles follow the rank tier system above
+On level-up, trigger a full-screen cinematic moment — dark overlay, glowing level-up text in Fraunces, card border flashes — lasts 2–3 seconds then fades
+Achievements Grid:
+A grid of hexagonal achievement badges below the player card
+Each badge has a name, icon, and unlock condition clearly shown on hover
+Locked badges are desaturated and dimmed
+Unlocked badges glow with a radial light pulse when first earned
+Suggested achievements to include:
+🔥 First Light — Complete your first task
+🔥 Seven Strong — Maintain a 7-day streak
+🔥 Night Owl — Complete a task after 10pm
+🔥 Deep Focus — Complete 5 hard-difficulty tasks in one day
+🔥 Unshakeable — Maintain a 30-day streak
+🔥 The Long Game — Reach Level 20
+🔥 Clutch — Complete a task on an exam deadline day
+🔥 Momentum — Complete tasks 14 days in a row
+🔥 Full Send — Complete every task in a generated plan
+🔥 Overachiever — Complete 10 bonus tasks in a week
