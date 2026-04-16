@@ -18,6 +18,7 @@ export const usersTable = pgTable("users", {
   deadlines: text("deadlines").array().notNull().default([]),
   dailyStudyHours: real("daily_study_hours").notNull().default(4),
   subjectChapters: jsonb("subject_chapters").notNull().default({}),
+  preferredModel: text("preferred_model").notNull().default("claude"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

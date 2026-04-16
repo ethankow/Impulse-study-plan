@@ -64,6 +64,8 @@ router.post("/chat/messages", async (req, res): Promise<void> => {
     .orderBy(chatMessagesTable.createdAt)
     .limit(20);
 
+  const preferredModel = user?.preferredModel ?? "claude";
+
   const aiResponse = await chatWithCoach(
     history.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
     {
@@ -73,6 +75,7 @@ router.post("/chat/messages", async (req, res): Promise<void> => {
       subjects: user?.subjects ?? [],
       todayTasksSummary,
       recentMoods: recentMoods.slice(0, 7).map((m) => m.mood),
+      preferredModel,
     }
   );
 

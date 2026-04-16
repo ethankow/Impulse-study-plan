@@ -24,6 +24,7 @@ export interface UserProfile {
   deadlines: string[];
   dailyStudyHours: number;
   subjectChapters: UserProfileSubjectChapters;
+  preferredModel: string;
   createdAt: string;
 }
 
@@ -46,6 +47,7 @@ export interface UpdateProfileBody {
   deadlines?: string[];
   dailyStudyHours?: number;
   subjectChapters?: UpdateProfileBodySubjectChapters;
+  preferredModel?: string;
 }
 
 export type MoodLogMood = (typeof MoodLogMood)[keyof typeof MoodLogMood];

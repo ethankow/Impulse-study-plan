@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { logger } from "./logger";
 
-const client = new Anthropic({
+const anthropic = new Anthropic({
   apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
   baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
 });
@@ -84,7 +84,7 @@ Return ONLY a valid JSON array with no other text:
   }
 ]`;
 
-  const message = await client.messages.create({
+  const message = await anthropic.messages.create({
     model: "claude-sonnet-4-6",
     max_tokens: 2048,
     messages: [{ role: "user", content: prompt }],
@@ -122,7 +122,7 @@ Return ONLY a valid JSON object (no other text):
   "description": "string"
 }`;
 
-  const message = await client.messages.create({
+  const message = await anthropic.messages.create({
     model: "claude-sonnet-4-6",
     max_tokens: 512,
     messages: [{ role: "user", content: prompt }],
@@ -154,6 +154,43 @@ interface ChatContext {
   subjects: string[];
   todayTasksSummary: string;
   recentMoods: string[];
+  preferredModel?: string;
+}
+
+async function callOpenAICompatible(
+  messages: Array<{ role: string; content: string }>,
+  systemPrompt: string,
+  baseURL: string | undefined,
+  apiKey: string | undefined,
+  model: string
+): Promise<string> {
+  if (!baseURL || !apiKey) {
+    throw new Error("Missing API credentials for model");
+  }
+  const url = baseURL.endsWith("/") ? `${baseURL}chat/completions` : `${baseURL}/chat/completions`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: 1024,
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...messages,
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`API request failed: ${response.status} ${text}`);
+  }
+
+  const data = await response.json() as { choices: Array<{ message: { content: string } }> };
+  return data.choices[0]?.message?.content ?? "I'm here to help. What's on your mind?";
 }
 
 export async function chatWithCoach(
@@ -172,12 +209,46 @@ Current context:
 Your coaching style:
 - Warm, direct, and specific — never give generic advice
 - Reference the student's actual subjects, goals, and mood
-- Keep responses concise (2-4 sentences unless explaining a concept)
+- Keep responses concise (2-4 sentences unless explaining a concept or generating a mind map)
 - If they seem overwhelmed, acknowledge feelings first before suggesting action
 - Celebrate small wins genuinely
-- If they're struggling with a topic, offer a concrete micro-technique (not just "try harder")`;
+- If they're struggling with a topic, offer a concrete micro-technique (not just "try harder")
 
-  const response = await client.messages.create({
+Special capabilities — use these when appropriate:
+- MIND MAP: If asked to generate a mind map or diagram, produce your text explanation FIRST, then embed a mind map using this EXACT format on its own line:
+  [[MINDMAP]]{"root":"TopicName","nodes":[{"label":"Branch1","children":["Detail1","Detail2","Detail3"]},{"label":"Branch2","children":["Detail4","Detail5"]},{"label":"Branch3","children":["Detail6","Detail7","Detail8"]},{"label":"Branch4","children":["Detail9","Detail10"]}]}[[/MINDMAP]]
+  Use 3-5 branches with 2-4 children each. Keep labels SHORT (1-4 words).
+- GRADING: If asked to grade an assignment, give a score out of 100, list 3 strengths, and 3 specific improvements.
+- SUMMARIZING: If asked to summarize notes or a concept, use clear headers and bullet points.
+- PROACTIVE SUGGESTIONS: After answering, if a visual aid would help, mention "I can also generate a mind map of this — just ask!"`;
+
+  const model = ctx.preferredModel ?? "claude";
+
+  try {
+    if (model === "chatgpt") {
+      return await callOpenAICompatible(
+        messages,
+        systemPrompt,
+        process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+        process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+        "gpt-4o"
+      );
+    }
+
+    if (model === "gemini") {
+      return await callOpenAICompatible(
+        messages,
+        systemPrompt,
+        process.env.AI_INTEGRATIONS_GEMINI_BASE_URL,
+        process.env.AI_INTEGRATIONS_GEMINI_API_KEY,
+        "gemini-2.0-flash"
+      );
+    }
+  } catch (err) {
+    logger.warn({ err, model }, "Failed to use preferred model, falling back to Claude");
+  }
+
+  const response = await anthropic.messages.create({
     model: "claude-sonnet-4-6",
     max_tokens: 1024,
     system: systemPrompt,
@@ -210,7 +281,7 @@ Generate a single insight that is specific, data-driven, and encouraging.
 Return ONLY the insight text, nothing else.`;
 
   try {
-    const message = await client.messages.create({
+    const message = await anthropic.messages.create({
       model: "claude-sonnet-4-6",
       max_tokens: 256,
       messages: [{ role: "user", content: prompt }],

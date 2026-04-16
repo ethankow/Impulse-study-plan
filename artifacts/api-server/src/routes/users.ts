@@ -63,6 +63,7 @@ router.patch("/users/profile", async (req, res): Promise<void> => {
   if (parsed.data.deadlines !== undefined) updateData.deadlines = parsed.data.deadlines;
   if (parsed.data.dailyStudyHours !== undefined) updateData.dailyStudyHours = parsed.data.dailyStudyHours;
   if (parsed.data.subjectChapters !== undefined) updateData.subjectChapters = parsed.data.subjectChapters;
+  if (parsed.data.preferredModel !== undefined) updateData.preferredModel = parsed.data.preferredModel;
 
   const { eq } = await import("drizzle-orm");
   const [user] = await db.update(usersTable).set(updateData).where(eq(usersTable.id, existing.id)).returning();

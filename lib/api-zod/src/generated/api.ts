@@ -27,6 +27,7 @@ export const GetProfileResponse = zod.object({
   deadlines: zod.array(zod.string()),
   dailyStudyHours: zod.number(),
   subjectChapters: zod.record(zod.string(), zod.array(zod.string())),
+  preferredModel: zod.string(),
   createdAt: zod.string(),
 });
 
@@ -53,6 +54,7 @@ export const UpdateProfileBody = zod.object({
   deadlines: zod.array(zod.string()).optional(),
   dailyStudyHours: zod.number().optional(),
   subjectChapters: zod.record(zod.string(), zod.array(zod.string())).optional(),
+  preferredModel: zod.string().optional(),
 });
 
 export const UpdateProfileResponse = zod.object({
@@ -64,6 +66,7 @@ export const UpdateProfileResponse = zod.object({
   deadlines: zod.array(zod.string()),
   dailyStudyHours: zod.number(),
   subjectChapters: zod.record(zod.string(), zod.array(zod.string())),
+  preferredModel: zod.string(),
   createdAt: zod.string(),
 });
 
