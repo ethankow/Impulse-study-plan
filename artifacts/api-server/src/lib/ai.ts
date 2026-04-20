@@ -15,6 +15,14 @@ export interface TaskInput {
   description: string;
 }
 
+interface AssessmentEntry {
+  id: string;
+  name: string;
+  mark: number;
+  total: number;
+  date: string;
+}
+
 interface PlanContext {
   name: string;
   level: string;
@@ -23,6 +31,8 @@ interface PlanContext {
   deadlines: string[];
   dailyStudyHours: number;
   subjectChapters: Record<string, string[]>;
+  subjectMarks: Record<string, AssessmentEntry[]>;
+  subjectGoals: Record<string, number>;
   mood: string;
   date: string;
   dayOfWeek: string;
@@ -47,6 +57,18 @@ export async function generateDailyPlan(ctx: PlanContext): Promise<TaskInput[]> 
     .map(([subject, chapters]) => `${subject}: struggling with ${chapters.join(", ")}`)
     .join("\n");
 
+  const marksInfo = Object.entries(ctx.subjectMarks)
+    .filter(([, entries]) => entries.length > 0)
+    .map(([subject, entries]) => {
+      const avg = Math.round(entries.reduce((s, e) => s + (e.mark / e.total) * 100, 0) / entries.length);
+      const goal = ctx.subjectGoals[subject];
+      const gap = goal ? goal - avg : null;
+      const recentEntry = entries[entries.length - 1];
+      const recentPct = Math.round((recentEntry.mark / recentEntry.total) * 100);
+      return `${subject}: avg ${avg}%${goal ? `, target ${goal}%${gap && gap > 0 ? ` (${gap}% below target — needs focus)` : " (on track)"}` : ""}, last assessment "${recentEntry.name}" = ${recentPct}%`;
+    })
+    .join("\n");
+
   const prompt = `You are an expert student productivity coach. Generate a personalized daily study plan for ${ctx.name}.
 
 Student Profile:
@@ -57,6 +79,7 @@ Student Profile:
 - Daily study hours: ${ctx.dailyStudyHours} (${studyMinutes} minutes total)
 - Today's date: ${ctx.date} (${ctx.dayOfWeek})
 - Today's mood: ${ctx.mood}
+${marksInfo ? `\nAcademic performance (use to prioritize weaker subjects):\n${marksInfo}` : ""}
 ${strugglingInfo ? `\nStruggling chapters to prioritize:\n${strugglingInfo}` : ""}
 
 Mood guidance: ${moodGuidance[ctx.mood] || moodGuidance.neutral}

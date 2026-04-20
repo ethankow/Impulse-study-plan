@@ -129,6 +129,8 @@ router.post("/plan/generate", async (req, res): Promise<void> => {
     deadlines: user.deadlines,
     dailyStudyHours: user.dailyStudyHours,
     subjectChapters: (user.subjectChapters as Record<string, string[]>) ?? {},
+    subjectMarks: (user.subjectMarks as Record<string, Array<{ id: string; name: string; mark: number; total: number; date: string }>>) ?? {},
+    subjectGoals: (user.subjectGoals as Record<string, number>) ?? {},
     mood: parsed.data.mood,
     date: parsed.data.date,
     dayOfWeek: getDayOfWeek(),

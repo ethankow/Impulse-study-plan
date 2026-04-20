@@ -13,7 +13,17 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface AssessmentEntry {
+  id: string;
+  name: string;
+  mark: number;
+  total: number;
+  date: string;
+}
+
 export type UserProfileSubjectChapters = { [key: string]: string[] };
+export type UserProfileSubjectMarks = { [key: string]: AssessmentEntry[] };
+export type UserProfileSubjectGoals = { [key: string]: number };
 
 export interface UserProfile {
   id: number;
@@ -24,6 +34,8 @@ export interface UserProfile {
   deadlines: string[];
   dailyStudyHours: number;
   subjectChapters: UserProfileSubjectChapters;
+  subjectMarks?: UserProfileSubjectMarks;
+  subjectGoals?: UserProfileSubjectGoals;
   preferredModel: string;
   createdAt: string;
 }
@@ -38,6 +50,8 @@ export interface CreateProfileBody {
 }
 
 export type UpdateProfileBodySubjectChapters = { [key: string]: string[] };
+export type UpdateProfileBodySubjectMarks = { [key: string]: AssessmentEntry[] };
+export type UpdateProfileBodySubjectGoals = { [key: string]: number };
 
 export interface UpdateProfileBody {
   name?: string;
@@ -47,6 +61,8 @@ export interface UpdateProfileBody {
   deadlines?: string[];
   dailyStudyHours?: number;
   subjectChapters?: UpdateProfileBodySubjectChapters;
+  subjectMarks?: UpdateProfileBodySubjectMarks;
+  subjectGoals?: UpdateProfileBodySubjectGoals;
   preferredModel?: string;
 }
 
