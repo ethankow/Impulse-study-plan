@@ -134,7 +134,35 @@ export interface Task {
   description: string;
   status: TaskStatus;
   swapCount: number;
+  sortOrder: number;
+  manuallyEdited: boolean;
   createdAt: string;
+}
+
+export interface UpdateTaskBody {
+  title?: string;
+  subject?: string;
+  type?: TaskType;
+  durationMinutes?: number;
+  difficulty?: TaskDifficulty;
+  description?: string;
+}
+
+export type AddManualTaskBodyType = TaskType;
+export type AddManualTaskBodyDifficulty = TaskDifficulty;
+
+export interface AddManualTaskBody {
+  date: string;
+  title: string;
+  subject: string;
+  type: AddManualTaskBodyType;
+  durationMinutes: number;
+  difficulty: AddManualTaskBodyDifficulty;
+  description?: string;
+}
+
+export interface ReorderTasksBody {
+  tasks: Array<{ id: number; sortOrder: number }>;
 }
 
 export type TaskInputType = (typeof TaskInputType)[keyof typeof TaskInputType];

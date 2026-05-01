@@ -7,8 +7,13 @@ import {
   GetTasksQueryParams,
   GeneratePlanBody,
   SwapTaskBody,
+  UpdateTaskParams,
+  UpdateTaskBody,
+  DeleteTaskParams,
+  AddManualTaskBody,
+  ReorderTasksBody,
 } from "@workspace/api-zod";
-import { eq, and, gte, desc } from "drizzle-orm";
+import { eq, and, gte, desc, sql } from "drizzle-orm";
 import { generateDailyPlan, generateSwapTask } from "../lib/ai";
 import { logger } from "../lib/logger";
 
@@ -30,7 +35,7 @@ router.get("/tasks", async (req, res): Promise<void> => {
     .select()
     .from(tasksTable)
     .where(eq(tasksTable.date, date))
-    .orderBy(tasksTable.createdAt);
+    .orderBy(tasksTable.sortOrder, tasksTable.createdAt);
 
   res.json(tasks);
 });
@@ -44,7 +49,7 @@ router.post("/tasks", async (req, res): Promise<void> => {
 
   await db.delete(tasksTable).where(eq(tasksTable.date, parsed.data.date));
 
-  const rows = parsed.data.tasks.map((t) => ({
+  const rows = parsed.data.tasks.map((t, i) => ({
     date: parsed.data.date,
     title: t.title,
     subject: t.subject,
@@ -54,6 +59,8 @@ router.post("/tasks", async (req, res): Promise<void> => {
     description: t.description,
     status: "pending" as const,
     swapCount: 0,
+    sortOrder: i,
+    manuallyEdited: false,
   }));
 
   const inserted = await db.insert(tasksTable).values(rows).returning();
@@ -101,6 +108,18 @@ router.post("/plan/generate", async (req, res): Promise<void> => {
     return;
   }
 
+  // If the day already has manually-edited tasks, do not overwrite them
+  const existingTasks = await db
+    .select()
+    .from(tasksTable)
+    .where(eq(tasksTable.date, parsed.data.date));
+  const hasManualEdits = existingTasks.some((t) => t.manuallyEdited);
+  if (hasManualEdits) {
+    req.log.info("Skipping plan generation — day has manual edits");
+    res.json(existingTasks.filter((t) => t.status !== "swapped"));
+    return;
+  }
+
   const since = new Date();
   since.setDate(since.getDate() - 7);
   const sinceStr = since.toISOString().slice(0, 10);
@@ -139,7 +158,7 @@ router.post("/plan/generate", async (req, res): Promise<void> => {
 
   await db.delete(tasksTable).where(eq(tasksTable.date, parsed.data.date));
 
-  const rows = taskInputs.map((t) => ({
+  const rows = taskInputs.map((t, i) => ({
     date: parsed.data.date,
     title: t.title,
     subject: t.subject,
@@ -149,6 +168,8 @@ router.post("/plan/generate", async (req, res): Promise<void> => {
     description: t.description,
     status: "pending" as const,
     swapCount: 0,
+    sortOrder: i,
+    manuallyEdited: false,
   }));
 
   const inserted = await db.insert(tasksTable).values(rows).returning();
@@ -208,6 +229,116 @@ router.post("/plan/swap-task", async (req, res): Promise<void> => {
   }).returning();
 
   res.json(inserted);
+});
+
+// ── PATCH /tasks/reorder — must come before /tasks/:id to avoid conflict ──
+router.patch("/tasks/reorder", async (req, res): Promise<void> => {
+  const parsed = ReorderTasksBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  for (const { id, sortOrder } of parsed.data.tasks) {
+    await db
+      .update(tasksTable)
+      .set({ sortOrder, manuallyEdited: true })
+      .where(eq(tasksTable.id, id));
+  }
+
+  res.json({ ok: true });
+});
+
+// ── POST /tasks/manual — add a manually created task ──
+router.post("/tasks/manual", async (req, res): Promise<void> => {
+  const parsed = AddManualTaskBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const existingCount = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(tasksTable)
+    .where(eq(tasksTable.date, parsed.data.date));
+
+  const sortOrder = Number(existingCount[0]?.count ?? 0);
+
+  const [inserted] = await db
+    .insert(tasksTable)
+    .values({
+      date: parsed.data.date,
+      title: parsed.data.title,
+      subject: parsed.data.subject,
+      type: parsed.data.type,
+      durationMinutes: parsed.data.durationMinutes,
+      difficulty: parsed.data.difficulty,
+      description: parsed.data.description ?? "",
+      status: "pending",
+      swapCount: 0,
+      sortOrder,
+      manuallyEdited: true,
+    })
+    .returning();
+
+  res.status(201).json(inserted);
+});
+
+// ── PATCH /tasks/:id — inline edit ──
+router.patch("/tasks/:id", async (req, res): Promise<void> => {
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const params = UpdateTaskParams.safeParse({ id: parseInt(rawId, 10) });
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const parsed = UpdateTaskBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const [task] = await db
+    .update(tasksTable)
+    .set({ ...parsed.data, manuallyEdited: true })
+    .where(eq(tasksTable.id, params.data.id))
+    .returning();
+
+  if (!task) {
+    res.status(404).json({ error: "Task not found" });
+    return;
+  }
+
+  res.json(task);
+});
+
+// ── DELETE /tasks/:id ──
+router.delete("/tasks/:id", async (req, res): Promise<void> => {
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const params = DeleteTaskParams.safeParse({ id: parseInt(rawId, 10) });
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [deleted] = await db
+    .delete(tasksTable)
+    .where(eq(tasksTable.id, params.data.id))
+    .returning();
+
+  if (!deleted) {
+    res.status(404).json({ error: "Task not found" });
+    return;
+  }
+
+  // Mark remaining tasks for this date as manually edited so AI won't overwrite
+  await db
+    .update(tasksTable)
+    .set({ manuallyEdited: true })
+    .where(and(eq(tasksTable.date, deleted.date), eq(tasksTable.manuallyEdited, false)));
+
+  res.json({ ok: true });
 });
 
 export default router;

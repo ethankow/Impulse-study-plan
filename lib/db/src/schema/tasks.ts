@@ -3,6 +3,7 @@ import {
   serial,
   text,
   integer,
+  boolean,
   timestamp,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
@@ -19,6 +20,8 @@ export const tasksTable = pgTable("tasks", {
   description: text("description").notNull(),
   status: text("status").notNull().default("pending"),
   swapCount: integer("swap_count").notNull().default(0),
+  sortOrder: integer("sort_order").notNull().default(0),
+  manuallyEdited: boolean("manually_edited").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

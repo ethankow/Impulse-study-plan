@@ -17,6 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AddManualTaskBody,
   AiInsight,
   CalendarEvent,
   ChatMessage,
@@ -37,10 +38,12 @@ import type {
   HealthStatus,
   LogMoodBody,
   MoodLog,
+  ReorderTasksBody,
   SendChatMessageBody,
   SwapTaskBody,
   Task,
   UpdateProfileBody,
+  UpdateTaskBody,
   UpdateTaskStatusBody,
   UserProfile,
 } from "./api.schemas";
@@ -2139,4 +2142,161 @@ export const useDeleteCalendarEvent = <
   TContext
 > => {
   return useMutation(getDeleteCalendarEventMutationOptions(options));
+};
+
+/* ── Task editing mutations ──────────────────────────────────── */
+
+export const updateTaskUrl = (id: number) => `/api/tasks/${id}`;
+
+export const updateTask = async (
+  id: number,
+  data: BodyType<UpdateTaskBody>,
+  options?: RequestInit,
+): Promise<Task> => {
+  return customFetch<Task>(updateTaskUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(data),
+  });
+};
+
+export const useUpdateTask = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTask>>,
+    TError,
+    { id: number; data: BodyType<UpdateTaskBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateTask>>,
+  TError,
+  { id: number; data: BodyType<UpdateTaskBody> },
+  TContext
+> => {
+  const { mutation: mutationOptions, request: requestOptions } = options ?? {};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTask>>,
+    { id: number; data: BodyType<UpdateTaskBody> }
+  > = ({ id, data }) => updateTask(id, data, requestOptions);
+  return useMutation({ mutationFn, ...mutationOptions });
+};
+
+export const deleteTaskUrl = (id: number) => `/api/tasks/${id}`;
+
+export const deleteTask = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(deleteTaskUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const useDeleteTask = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteTask>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteTask>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const { mutation: mutationOptions, request: requestOptions } = options ?? {};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteTask>>,
+    { id: number }
+  > = ({ id }) => deleteTask(id, requestOptions);
+  return useMutation({ mutationFn, ...mutationOptions });
+};
+
+export const addManualTaskUrl = () => `/api/tasks/manual`;
+
+export const addManualTask = async (
+  data: BodyType<AddManualTaskBody>,
+  options?: RequestInit,
+): Promise<Task> => {
+  return customFetch<Task>(addManualTaskUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(data),
+  });
+};
+
+export const useAddManualTask = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addManualTask>>,
+    TError,
+    { data: BodyType<AddManualTaskBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof addManualTask>>,
+  TError,
+  { data: BodyType<AddManualTaskBody> },
+  TContext
+> => {
+  const { mutation: mutationOptions, request: requestOptions } = options ?? {};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addManualTask>>,
+    { data: BodyType<AddManualTaskBody> }
+  > = ({ data }) => addManualTask(data, requestOptions);
+  return useMutation({ mutationFn, ...mutationOptions });
+};
+
+export const reorderTasksUrl = () => `/api/tasks/reorder`;
+
+export const reorderTasks = async (
+  data: BodyType<ReorderTasksBody>,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(reorderTasksUrl(), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(data),
+  });
+};
+
+export const useReorderTasks = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reorderTasks>>,
+    TError,
+    { data: BodyType<ReorderTasksBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reorderTasks>>,
+  TError,
+  { data: BodyType<ReorderTasksBody> },
+  TContext
+> => {
+  const { mutation: mutationOptions, request: requestOptions } = options ?? {};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reorderTasks>>,
+    { data: BodyType<ReorderTasksBody> }
+  > = ({ data }) => reorderTasks(data, requestOptions);
+  return useMutation({ mutationFn, ...mutationOptions });
 };

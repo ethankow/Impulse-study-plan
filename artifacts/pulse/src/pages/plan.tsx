@@ -6,9 +6,30 @@ import {
   useUpdateTaskStatus,
   useSwapTask,
   useGeneratePlan,
+  useUpdateTask,
+  useDeleteTask,
+  useAddManualTask,
+  useReorderTasks,
   getGetTasksQueryKey,
 } from "@workspace/api-client-react";
+import type { Task } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragOverlay,
+} from "@dnd-kit/core";
+import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  arrayMove,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { Layout } from "@/components/layout";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
@@ -38,6 +59,13 @@ import {
   Bell,
   AlertTriangle,
   Flame,
+  GripVertical,
+  Pencil,
+  Trash2,
+  Plus,
+  ArrowLeftRight,
+  X,
+  Save,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -235,6 +263,500 @@ function TaskTimer({ durationMinutes, taskId }: { durationMinutes: number; taskI
   );
 }
 
+/* ── Inline edit form ──────────────────────────────────────────── */
+interface EditFormState {
+  title: string;
+  subject: string;
+  durationMinutes: number;
+  difficulty: "easy" | "medium" | "hard";
+  type: "study" | "break" | "wellbeing";
+}
+
+function InlineEditForm({
+  task,
+  subjects,
+  onSave,
+  onCancel,
+  saving,
+}: {
+  task: Task;
+  subjects: string[];
+  onSave: (data: EditFormState) => void;
+  onCancel: () => void;
+  saving: boolean;
+}) {
+  const [form, setForm] = useState<EditFormState>({
+    title: task.title,
+    subject: task.subject,
+    durationMinutes: task.durationMinutes,
+    difficulty: task.difficulty as EditFormState["difficulty"],
+    type: task.type as EditFormState["type"],
+  });
+  const update = <K extends keyof EditFormState>(k: K, v: EditFormState[K]) =>
+    setForm((f) => ({ ...f, [k]: v }));
+
+  return (
+    <div className="p-4 space-y-3">
+      <div className="flex items-center justify-between mb-1">
+        <p className="editorial-label">Edit task</p>
+        <button onClick={onCancel} className="text-muted-foreground hover:text-foreground transition-colors">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="space-y-2">
+        <input
+          className="w-full bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          value={form.title}
+          onChange={(e) => update("title", e.target.value)}
+          placeholder="Task title"
+        />
+
+        <div className="grid grid-cols-2 gap-2">
+          <select
+            className="bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            value={form.subject}
+            onChange={(e) => update("subject", e.target.value)}
+          >
+            {[...subjects, "Break", "Wellness"].map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
+          <select
+            className="bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            value={form.type}
+            onChange={(e) => update("type", e.target.value as EditFormState["type"])}
+          >
+            <option value="study">Study</option>
+            <option value="break">Break</option>
+            <option value="wellbeing">Wellbeing</option>
+          </select>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div className="flex items-center gap-1.5 bg-muted/60 border border-border rounded-md px-3 py-1.5">
+            <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+            <input
+              type="number"
+              min={5}
+              max={180}
+              className="w-full bg-transparent text-sm text-foreground focus:outline-none"
+              value={form.durationMinutes}
+              onChange={(e) => update("durationMinutes", parseInt(e.target.value, 10) || 30)}
+            />
+            <span className="text-xs text-muted-foreground shrink-0">min</span>
+          </div>
+          <select
+            className="bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            value={form.difficulty}
+            onChange={(e) => update("difficulty", e.target.value as EditFormState["difficulty"])}
+          >
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="flex gap-2 pt-1">
+        <Button
+          size="sm"
+          className="h-7 text-xs rounded-md flex-1"
+          onClick={() => onSave(form)}
+          disabled={saving || !form.title.trim()}
+        >
+          {saving ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Save className="w-3 h-3 mr-1" />}
+          Save
+        </Button>
+        <Button size="sm" variant="outline" className="h-7 text-xs rounded-md" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/* ── Sortable task card wrapper ────────────────────────────────── */
+function SortableTaskCard({
+  task,
+  subjects,
+  isDraggingActive,
+  expandedTasks,
+  editingId,
+  swappingId,
+  onToggleExpand,
+  onDone,
+  onTooHard,
+  onEdit,
+  onEditSave,
+  onEditCancel,
+  onDelete,
+  onSwapSubject,
+  editSaving,
+  deletingId,
+}: {
+  task: Task;
+  subjects: string[];
+  isDraggingActive: boolean;
+  expandedTasks: Set<number>;
+  editingId: number | null;
+  swappingId: number | null;
+  onToggleExpand: (id: number) => void;
+  onDone: (id: number) => void;
+  onTooHard: (id: number) => void;
+  onEdit: (id: number) => void;
+  onEditSave: (id: number, data: EditFormState) => void;
+  onEditCancel: () => void;
+  onDelete: (id: number) => void;
+  onSwapSubject: (id: number, subject: string) => void;
+  editSaving: boolean;
+  deletingId: number | null;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: task.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  const Icon = TYPE_ICONS[task.type as keyof typeof TYPE_ICONS] || BookOpen;
+  const isDone = task.status === "done";
+  const isSwapping = swappingId === task.id;
+  const isExpanded = expandedTasks.has(task.id);
+  const isEditing = editingId === task.id;
+  const isDeleting = deletingId === task.id;
+  const steps = getStudySteps(task as any);
+  const [showSubjectSwap, setShowSubjectSwap] = useState(false);
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={cn(
+        "rounded-lg border bg-card transition-all select-none",
+        isDone ? "border-[hsl(156_18%_20%)]" : "border-border",
+        isDragging ? "opacity-40 shadow-xl z-50" : "",
+      )}
+    >
+      {isEditing ? (
+        <InlineEditForm
+          task={task}
+          subjects={subjects}
+          onSave={(data) => onEditSave(task.id, data)}
+          onCancel={onEditCancel}
+          saving={editSaving}
+        />
+      ) : (
+        <>
+          <div className="p-5">
+            <div className="flex items-start gap-3">
+              {/* Drag handle */}
+              <button
+                className="mt-0.5 cursor-grab active:cursor-grabbing text-muted-foreground/40 hover:text-muted-foreground transition-colors shrink-0 touch-none"
+                {...attributes}
+                {...listeners}
+                tabIndex={-1}
+              >
+                <GripVertical className="w-4 h-4" />
+              </button>
+
+              <div className={cn(
+                "w-9 h-9 rounded-md flex items-center justify-center shrink-0",
+                task.type === "study" ? "bg-primary/10"
+                  : task.type === "break" ? "bg-amber-500/10"
+                  : "bg-primary/8"
+              )}>
+                <Icon className={cn(
+                  "w-4.5 h-4.5",
+                  task.type === "study" ? "text-primary"
+                    : task.type === "break" ? "text-amber-400"
+                    : "text-primary/70"
+                )} />
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                  <h3 className={cn(
+                    "font-medium text-[15px] font-sans",
+                    isDone ? "line-through text-muted-foreground" : "text-foreground"
+                  )}>
+                    {task.title}
+                  </h3>
+                  {isDone && (
+                    <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
+                      <Check className="w-3.5 h-3.5 text-[hsl(156_18%_58%)]" />
+                    </motion.div>
+                  )}
+                  {task.manuallyEdited && (
+                    <span className="text-[9px] font-semibold uppercase tracking-widest px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                      Custom
+                    </span>
+                  )}
+                </div>
+
+                {/* Subject + meta row */}
+                <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1 group/sub relative">
+                    <span>{task.subject}</span>
+                    {!isDone && (
+                      <button
+                        onClick={() => setShowSubjectSwap((v) => !v)}
+                        className="opacity-0 group-hover/sub:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
+                        title="Swap subject"
+                      >
+                        <ArrowLeftRight className="w-3 h-3" />
+                      </button>
+                    )}
+                    {showSubjectSwap && (
+                      <div className="absolute top-5 left-0 z-20 bg-card border border-border rounded-lg shadow-lg py-1 min-w-[140px]">
+                        {[...subjects, "Break", "Wellness"].map((s) => (
+                          <button
+                            key={s}
+                            className="w-full text-left px-3 py-1.5 text-xs hover:bg-muted transition-colors text-foreground"
+                            onClick={() => {
+                              onSwapSubject(task.id, s);
+                              setShowSubjectSwap(false);
+                            }}
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <span className="opacity-40">·</span>
+                  <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{task.durationMinutes}m</span>
+                  <span className={cn("px-2 py-0.5 rounded border text-[10px] font-medium uppercase tracking-wide", DIFFICULTY_COLORS[task.difficulty as keyof typeof DIFFICULTY_COLORS])}>
+                    {task.difficulty}
+                  </span>
+                </div>
+                {task.description && <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{task.description}</p>}
+
+                {!isDone && (
+                  <div className="mt-3">
+                    <TaskTimer key={task.id} durationMinutes={task.durationMinutes} taskId={task.id} />
+                  </div>
+                )}
+              </div>
+
+              {/* Action buttons column */}
+              <div className="flex flex-col gap-1.5 shrink-0 items-end">
+                {!isDone && (
+                  <div className="flex gap-1">
+                    <Button
+                      size="sm"
+                      className="rounded-md h-7 text-xs bg-[hsl(156_18%_25%)] hover:bg-[hsl(156_18%_30%)] text-[hsl(156_18%_80%)] border-0 font-medium"
+                      onClick={() => onDone(task.id)}
+                    >
+                      <Check className="w-3 h-3 mr-1" /> Done
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="rounded-md h-7 text-xs"
+                      onClick={() => onTooHard(task.id)}
+                      disabled={isSwapping}
+                    >
+                      {isSwapping ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Frown className="w-3 h-3 mr-1" />}
+                      Too Hard
+                    </Button>
+                  </div>
+                )}
+
+                {/* Edit / Delete row */}
+                {!isDone && (
+                  <div className="flex gap-1">
+                    <button
+                      onClick={() => onEdit(task.id)}
+                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-1 rounded hover:bg-muted"
+                      title="Edit task"
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </button>
+                    <button
+                      onClick={() => onDelete(task.id)}
+                      disabled={isDeleting}
+                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-rose-400 transition-colors px-1.5 py-1 rounded hover:bg-rose-500/10"
+                      title="Delete task"
+                    >
+                      {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+                    </button>
+                    <button
+                      onClick={() => onToggleExpand(task.id)}
+                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-1 rounded hover:bg-muted"
+                    >
+                      <ListChecks className="w-3 h-3" />
+                      {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                    </button>
+                  </div>
+                )}
+                {isDone && (
+                  <button
+                    onClick={() => onToggleExpand(task.id)}
+                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-1 rounded hover:bg-muted"
+                  >
+                    <ListChecks className="w-3 h-3" />
+                    {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Expandable steps */}
+          <AnimatePresence>
+            {isExpanded && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
+              >
+                <div className="px-5 pb-5 border-t border-border">
+                  <div className="mt-4 space-y-2.5">
+                    <p className="editorial-label mb-3">Step-by-step guide</p>
+                    {steps.map((step, i) => (
+                      <div key={i} className="flex items-start gap-3">
+                        <div className="w-4.5 h-4.5 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 text-[9px] font-bold mt-0.5">
+                          {i + 1}
+                        </div>
+                        <p className="text-sm text-foreground leading-relaxed">{step}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ── Add task form ─────────────────────────────────────────────── */
+interface AddFormState {
+  title: string;
+  subject: string;
+  type: "study" | "break" | "wellbeing";
+  durationMinutes: number;
+  difficulty: "easy" | "medium" | "hard";
+}
+
+function AddTaskForm({
+  subjects,
+  onAdd,
+  onCancel,
+  saving,
+}: {
+  subjects: string[];
+  onAdd: (data: AddFormState) => void;
+  onCancel: () => void;
+  saving: boolean;
+}) {
+  const [form, setForm] = useState<AddFormState>({
+    title: "",
+    subject: subjects[0] ?? "Study",
+    type: "study",
+    durationMinutes: 30,
+    difficulty: "medium",
+  });
+  const update = <K extends keyof AddFormState>(k: K, v: AddFormState[K]) =>
+    setForm((f) => ({ ...f, [k]: v }));
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      className="rounded-lg border border-primary/30 bg-card p-4 space-y-3"
+    >
+      <div className="flex items-center justify-between">
+        <p className="editorial-label">New task</p>
+        <button onClick={onCancel} className="text-muted-foreground hover:text-foreground transition-colors">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <input
+        className="w-full bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+        value={form.title}
+        onChange={(e) => update("title", e.target.value)}
+        placeholder="Task title"
+        autoFocus
+      />
+
+      <div className="grid grid-cols-2 gap-2">
+        <select
+          className="bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          value={form.subject}
+          onChange={(e) => update("subject", e.target.value)}
+        >
+          {[...subjects, "Break", "Wellness"].map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
+        </select>
+        <select
+          className="bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          value={form.type}
+          onChange={(e) => update("type", e.target.value as AddFormState["type"])}
+        >
+          <option value="study">Study</option>
+          <option value="break">Break</option>
+          <option value="wellbeing">Wellbeing</option>
+        </select>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="flex items-center gap-1.5 bg-muted/60 border border-border rounded-md px-3 py-1.5">
+          <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          <input
+            type="number"
+            min={5}
+            max={180}
+            className="w-full bg-transparent text-sm text-foreground focus:outline-none"
+            value={form.durationMinutes}
+            onChange={(e) => update("durationMinutes", parseInt(e.target.value, 10) || 30)}
+          />
+          <span className="text-xs text-muted-foreground shrink-0">min</span>
+        </div>
+        <select
+          className="bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          value={form.difficulty}
+          onChange={(e) => update("difficulty", e.target.value as AddFormState["difficulty"])}
+        >
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </div>
+
+      <div className="flex gap-2 pt-1">
+        <Button
+          size="sm"
+          className="h-7 text-xs rounded-md flex-1"
+          onClick={() => onAdd(form)}
+          disabled={saving || !form.title.trim()}
+        >
+          {saving ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Plus className="w-3 h-3 mr-1" />}
+          Add Task
+        </Button>
+        <Button size="sm" variant="outline" className="h-7 text-xs rounded-md" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function Plan() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -250,17 +772,48 @@ export default function Plan() {
   const updateStatus = useUpdateTaskStatus();
   const swapTask = useSwapTask();
   const generatePlan = useGeneratePlan();
+  const updateTask = useUpdateTask();
+  const deleteTask = useDeleteTask();
+  const addManualTask = useAddManualTask();
+  const reorderTasks = useReorderTasks();
+
+  const subjects: string[] = useMemo(() => profile?.subjects ?? [], [profile]);
+
+  // Editing state
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [addingTask, setAddingTask] = useState(false);
+  const [addSaving, setAddSaving] = useState(false);
+
+  // DnD state
+  const [activeId, setActiveId] = useState<number | null>(null);
+  const [orderedTasks, setOrderedTasks] = useState<Task[]>([]);
+
+  // Sensors — require 8px movement before activating drag
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
+  );
 
   const activeTasks = useMemo(
-    () =>
-      tasks
-        .filter((t) => t.status !== "swapped")
-        .sort((a, b) => Number(a.status === "done") - Number(b.status === "done")),
+    () => tasks.filter((t: Task) => t.status !== "swapped"),
     [tasks]
   );
-  const completedCount = activeTasks.filter((t) => t.status === "done").length;
-  const completionPct = activeTasks.length > 0 ? Math.round((completedCount / activeTasks.length) * 100) : 0;
-  const allDone = activeTasks.length > 0 && completedCount === activeTasks.length;
+
+  // Sync orderedTasks with activeTasks when data changes, preserving sortOrder
+  useEffect(() => {
+    const sorted = [...activeTasks].sort((a: Task, b: Task) =>
+      a.sortOrder !== b.sortOrder
+        ? a.sortOrder - b.sortOrder
+        : a.id - b.id
+    );
+    setOrderedTasks(sorted);
+  }, [activeTasks]);
+
+  const completedCount = orderedTasks.filter((t) => t.status === "done").length;
+  const completionPct = orderedTasks.length > 0 ? Math.round((completedCount / orderedTasks.length) * 100) : 0;
+  const allDone = orderedTasks.length > 0 && completedCount === orderedTasks.length;
+  const isTweaked = activeTasks.some((t: Task) => t.manuallyEdited);
 
   const urgentDeadlines = useMemo(
     () => getUrgentDeadlines(profile?.deadlines ?? []),
@@ -328,6 +881,82 @@ export default function Plan() {
     });
   };
 
+  const handleEditSave = async (id: number, data: EditFormState) => {
+    setEditSaving(true);
+    try {
+      await updateTask.mutateAsync({ id, data });
+      queryClient.invalidateQueries({ queryKey: getGetTasksQueryKey({ date: today }) });
+      setEditingId(null);
+      toast({ title: "Task updated" });
+    } catch {
+      toast({ title: "Failed to update task", variant: "destructive" });
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    setDeletingId(id);
+    try {
+      await deleteTask.mutateAsync({ id });
+      queryClient.invalidateQueries({ queryKey: getGetTasksQueryKey({ date: today }) });
+      toast({ title: "Task removed" });
+    } catch {
+      toast({ title: "Failed to delete task", variant: "destructive" });
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleAddTask = async (data: AddFormState) => {
+    setAddSaving(true);
+    try {
+      await addManualTask.mutateAsync({
+        data: { date: today, ...data, description: "" },
+      });
+      queryClient.invalidateQueries({ queryKey: getGetTasksQueryKey({ date: today }) });
+      setAddingTask(false);
+      toast({ title: "Task added!" });
+    } catch {
+      toast({ title: "Failed to add task", variant: "destructive" });
+    } finally {
+      setAddSaving(false);
+    }
+  };
+
+  const handleSwapSubject = async (id: number, subject: string) => {
+    try {
+      await updateTask.mutateAsync({ id, data: { subject } });
+      queryClient.invalidateQueries({ queryKey: getGetTasksQueryKey({ date: today }) });
+    } catch {
+      toast({ title: "Failed to swap subject", variant: "destructive" });
+    }
+  };
+
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveId(event.active.id as number);
+  };
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    setActiveId(null);
+    if (!over || active.id === over.id) return;
+
+    setOrderedTasks((prev) => {
+      const oldIndex = prev.findIndex((t) => t.id === active.id);
+      const newIndex = prev.findIndex((t) => t.id === over.id);
+      const reordered = arrayMove(prev, oldIndex, newIndex);
+
+      reorderTasks.mutate({
+        data: {
+          tasks: reordered.map((t, i) => ({ id: t.id, sortOrder: i })),
+        },
+      });
+
+      return reordered;
+    });
+  };
+
   const mood = todayMood ? MOOD_LABELS[todayMood.mood] : null;
 
   return (
@@ -338,7 +967,14 @@ export default function Plan() {
           <div className="max-w-5xl mx-auto flex items-center justify-between gap-4">
             <div>
               <p className="editorial-label">{format(new Date(), "EEEE, MMMM d")}</p>
-              <h1 className="text-3xl mt-1">Today's Plan</h1>
+              <div className="flex items-center gap-2 mt-1">
+                <h1 className="text-3xl">Today's Plan</h1>
+                {isTweaked && (
+                  <span className="text-[10px] font-semibold uppercase tracking-widest px-2 py-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/25 self-end mb-1">
+                    Tweaked
+                  </span>
+                )}
+              </div>
               {profile?.level && <p className="text-sm text-muted-foreground mt-0.5">{profile.level}</p>}
             </div>
             <div className="flex items-center gap-2">
@@ -358,10 +994,10 @@ export default function Plan() {
             </div>
           </div>
 
-          {activeTasks.length > 0 && (
+          {orderedTasks.length > 0 && (
             <div className="max-w-5xl mx-auto mt-4">
               <div className="flex justify-between text-xs mb-1.5">
-                <span className="text-muted-foreground">{completedCount} of {activeTasks.length} complete</span>
+                <span className="text-muted-foreground">{completedCount} of {orderedTasks.length} complete</span>
                 <span className="font-medium text-primary">{completionPct}%</span>
               </div>
               <Progress value={completionPct} className="h-1 rounded-full" />
@@ -438,7 +1074,7 @@ export default function Plan() {
               <div className="flex items-center justify-center py-32">
                 <div className="w-6 h-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
               </div>
-            ) : activeTasks.length === 0 ? (
+            ) : orderedTasks.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-32 space-y-4 text-center">
                 <div className="w-14 h-14 rounded-lg bg-muted flex items-center justify-center">
                   <Zap className="w-6 h-6 text-muted-foreground" />
@@ -450,137 +1086,95 @@ export default function Plan() {
               <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
                 {/* Task list */}
                 <div className="space-y-2">
-                  <AnimatePresence mode="popLayout">
-                    {activeTasks.map((task, index) => {
-                      const Icon = TYPE_ICONS[task.type as keyof typeof TYPE_ICONS] || BookOpen;
-                      const isDone = task.status === "done";
-                      const isSwapping = swappingId === task.id;
-                      const isExpanded = expandedTasks.has(task.id);
-                      const steps = getStudySteps(task as any);
-                      return (
-                        <motion.div
-                          key={task.id}
-                          layout
-                          initial={{ opacity: 0, y: 12 }}
-                          animate={{ opacity: isDone ? 0.5 : 1, y: 0 }}
-                          exit={{ opacity: 0, x: -60, height: 0 }}
-                          transition={{ delay: index * 0.04, duration: 0.22 }}
-                          className={cn(
-                            "rounded-lg border bg-card transition-all",
-                            isDone ? "border-[hsl(156_18%_20%)]" : "border-border"
-                          )}
-                        >
-                          <div className="p-5">
-                            <div className="flex items-start gap-4">
-                              <div className={cn(
-                                "w-9 h-9 rounded-md flex items-center justify-center shrink-0",
-                                task.type === "study" ? "bg-primary/10"
-                                  : task.type === "break" ? "bg-amber-500/10"
-                                  : "bg-primary/8"
-                              )}>
-                                <Icon className={cn(
-                                  "w-4.5 h-4.5",
-                                  task.type === "study" ? "text-primary"
-                                    : task.type === "break" ? "text-amber-400"
-                                    : "text-primary/70"
-                                )} />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                                  <h3 className={cn(
-                                    "font-medium text-[15px] font-sans",
-                                    isDone ? "line-through text-muted-foreground" : "text-foreground"
-                                  )}>
-                                    {task.title}
-                                  </h3>
-                                  {isDone && (
-                                    <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
-                                      <Check className="w-3.5 h-3.5 text-[hsl(156_18%_58%)]" />
-                                    </motion.div>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
-                                  <span>{task.subject}</span>
-                                  <span className="opacity-40">·</span>
-                                  <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{task.durationMinutes}m</span>
-                                  <span className={cn("px-2 py-0.5 rounded border text-[10px] font-medium uppercase tracking-wide", DIFFICULTY_COLORS[task.difficulty as keyof typeof DIFFICULTY_COLORS])}>
-                                    {task.difficulty}
-                                  </span>
-                                </div>
-                                {task.description && <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{task.description}</p>}
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragStart={handleDragStart}
+                    onDragEnd={handleDragEnd}
+                  >
+                    <SortableContext
+                      items={orderedTasks.map((t) => t.id)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <AnimatePresence mode="popLayout">
+                        {orderedTasks.map((task) => (
+                          <motion.div
+                            key={task.id}
+                            layout
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: task.status === "done" ? 0.5 : 1, y: 0 }}
+                            exit={{ opacity: 0, x: -60, height: 0 }}
+                            transition={{ duration: 0.2 }}
+                          >
+                            <SortableTaskCard
+                              task={task}
+                              subjects={subjects}
+                              isDraggingActive={activeId !== null}
+                              expandedTasks={expandedTasks}
+                              editingId={editingId}
+                              swappingId={swappingId}
+                              onToggleExpand={toggleExpand}
+                              onDone={handleDone}
+                              onTooHard={handleTooHard}
+                              onEdit={(id) => setEditingId(id)}
+                              onEditSave={handleEditSave}
+                              onEditCancel={() => setEditingId(null)}
+                              onDelete={handleDelete}
+                              onSwapSubject={handleSwapSubject}
+                              editSaving={editSaving}
+                              deletingId={deletingId}
+                            />
+                          </motion.div>
+                        ))}
+                      </AnimatePresence>
+                    </SortableContext>
 
-                                {/* Timer — only for non-done tasks */}
-                                {!isDone && (
-                                  <div className="mt-3">
-                                    <TaskTimer key={task.id} durationMinutes={task.durationMinutes} taskId={task.id} />
-                                  </div>
-                                )}
+                    <DragOverlay>
+                      {activeId !== null && (() => {
+                        const t = orderedTasks.find((x) => x.id === activeId);
+                        if (!t) return null;
+                        const Icon = TYPE_ICONS[t.type as keyof typeof TYPE_ICONS] || BookOpen;
+                        return (
+                          <div className="rounded-lg border border-primary/50 bg-card shadow-2xl p-4 opacity-95">
+                            <div className="flex items-center gap-3">
+                              <GripVertical className="w-4 h-4 text-muted-foreground" />
+                              <div className={cn("w-8 h-8 rounded-md flex items-center justify-center shrink-0",
+                                t.type === "study" ? "bg-primary/10" : t.type === "break" ? "bg-amber-500/10" : "bg-primary/8"
+                              )}>
+                                <Icon className={cn("w-4 h-4", t.type === "study" ? "text-primary" : t.type === "break" ? "text-amber-400" : "text-primary/70")} />
                               </div>
-                              <div className="flex flex-col gap-2 shrink-0 items-end">
-                                {!isDone && (
-                                  <div className="flex gap-1.5">
-                                    <Button
-                                      size="sm"
-                                      className="rounded-md h-7 text-xs bg-[hsl(156_18%_25%)] hover:bg-[hsl(156_18%_30%)] text-[hsl(156_18%_80%)] border-0 font-medium"
-                                      onClick={() => handleDone(task.id)}
-                                      disabled={updateStatus.isPending}
-                                    >
-                                      <Check className="w-3 h-3 mr-1" /> Done
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      className="rounded-md h-7 text-xs"
-                                      onClick={() => handleTooHard(task.id)}
-                                      disabled={isSwapping}
-                                    >
-                                      {isSwapping ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Frown className="w-3 h-3 mr-1" />}
-                                      Too Hard
-                                    </Button>
-                                  </div>
-                                )}
-                                <button
-                                  onClick={() => toggleExpand(task.id)}
-                                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-0.5 rounded hover:bg-muted"
-                                >
-                                  <ListChecks className="w-3 h-3" />
-                                  {isExpanded ? "Hide" : "Steps"}
-                                  {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                                </button>
+                              <div>
+                                <p className="font-medium text-sm">{t.title}</p>
+                                <p className="text-xs text-muted-foreground">{t.subject} · {t.durationMinutes}m</p>
                               </div>
                             </div>
                           </div>
+                        );
+                      })()}
+                    </DragOverlay>
+                  </DndContext>
 
-                          {/* Expandable steps */}
-                          <AnimatePresence>
-                            {isExpanded && (
-                              <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: "auto", opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.2 }}
-                                className="overflow-hidden"
-                              >
-                                <div className="px-5 pb-5 border-t border-border">
-                                  <div className="mt-4 space-y-2.5">
-                                    <p className="editorial-label mb-3">Step-by-step guide</p>
-                                    {steps.map((step, i) => (
-                                      <div key={i} className="flex items-start gap-3">
-                                        <div className="w-4.5 h-4.5 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 text-[9px] font-bold mt-0.5">
-                                          {i + 1}
-                                        </div>
-                                        <p className="text-sm text-foreground leading-relaxed">{step}</p>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </motion.div>
-                      );
-                    })}
+                  {/* Add task section */}
+                  <AnimatePresence>
+                    {addingTask && (
+                      <AddTaskForm
+                        subjects={subjects}
+                        onAdd={handleAddTask}
+                        onCancel={() => setAddingTask(false)}
+                        saving={addSaving}
+                      />
+                    )}
                   </AnimatePresence>
+
+                  {!addingTask && (
+                    <button
+                      onClick={() => setAddingTask(true)}
+                      className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors text-sm"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add task
+                    </button>
+                  )}
                 </div>
 
                 {/* Sidebar info */}

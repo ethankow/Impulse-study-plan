@@ -382,3 +382,46 @@ export const CreateCalendarEventBody = zod.object({
 export const DeleteCalendarEventParams = zod.object({
   id: zod.coerce.number(),
 });
+
+/**
+ * @summary Update a task's fields (inline edit)
+ */
+export const UpdateTaskParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateTaskBody = zod.object({
+  title: zod.string().optional(),
+  subject: zod.string().optional(),
+  type: zod.enum(["study", "break", "wellbeing"]).optional(),
+  durationMinutes: zod.number().optional(),
+  difficulty: zod.enum(["easy", "medium", "hard"]).optional(),
+  description: zod.string().optional(),
+});
+
+/**
+ * @summary Delete a task from today's plan
+ */
+export const DeleteTaskParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Add a task manually to the plan
+ */
+export const AddManualTaskBody = zod.object({
+  date: zod.string(),
+  title: zod.string(),
+  subject: zod.string(),
+  type: zod.enum(["study", "break", "wellbeing"]),
+  durationMinutes: zod.number(),
+  difficulty: zod.enum(["easy", "medium", "hard"]),
+  description: zod.string().optional(),
+});
+
+/**
+ * @summary Reorder tasks by updating their sortOrder
+ */
+export const ReorderTasksBody = zod.object({
+  tasks: zod.array(zod.object({ id: zod.number(), sortOrder: zod.number() })),
+});

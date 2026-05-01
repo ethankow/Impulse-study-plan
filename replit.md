@@ -30,6 +30,7 @@ Pulse is an AI-powered student productivity and well-being app. It adapts to a s
 7. **Progress Dashboard**: Gradient motivational quotes banner, charts for mood patterns, task consistency, streak, habit rate, plus quote wall
 8. **Habit Tracker**: Daily habit checklist with completion tracking
 9. **Settings**: Edit education system, academic level, subjects (including custom), daily study hours, and manage deadlines with a calendar picker
+10. **Study Plan Tweaking** (Feature 5): Drag-to-reorder tasks (dnd-kit), inline title/duration/subject edit, delete task, add manual task, "Tweaked" badge on header when manually edited; AI plan generation skips days with manual edits; 4 new API endpoints (`PATCH /tasks/reorder`, `POST /tasks/manual`, `PATCH /tasks/:id`, `DELETE /tasks/:id`)
 
 ## Design System
 
@@ -50,7 +51,7 @@ Pulse is an AI-powered student productivity and well-being app. It adapts to a s
 
 - `users` — profile (name, level, subjects, goals, deadlines, dailyStudyHours, subjectChapters jsonb)
 - `mood_logs` — daily mood entries
-- `tasks` — AI-generated micro-habit tasks per day
+- `tasks` — AI-generated micro-habit tasks per day; `sortOrder` (int) + `manuallyEdited` (bool) columns support Feature 5 tweaking
 - `calendar_events` — user calendar entries (date, title, subject, type, color, startTime)
 - `habits` + `habit_logs` — recurring habits and completion tracking
 - `chat_messages` — AI coach conversation history
