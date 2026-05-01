@@ -1,4 +1,4 @@
-# Pulse — Student Productivity Companion
+# Impulse — Student Productivity Companion
 
 ## Overview
 

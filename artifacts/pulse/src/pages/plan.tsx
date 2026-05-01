@@ -9,33 +9,15 @@ import {
   useUpdateTask,
   useDeleteTask,
   useAddManualTask,
-  useReorderTasks,
   getGetTasksQueryKey,
 } from "@workspace/api-client-react";
 import type { Task } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  DndContext,
-  closestCenter,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  DragOverlay,
-} from "@dnd-kit/core";
-import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
-import {
-  SortableContext,
-  useSortable,
-  arrayMove,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { Layout } from "@/components/layout";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useLocation } from "wouter";
 import {
@@ -52,6 +34,8 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   ListChecks,
   Play,
   Pause,
@@ -59,7 +43,6 @@ import {
   Bell,
   AlertTriangle,
   Flame,
-  GripVertical,
   Pencil,
   Trash2,
   Plus,
@@ -89,15 +72,19 @@ interface UrgentItem {
 
 function getUrgentDeadlines(deadlines: string[]): UrgentItem[] {
   return deadlines
-    .map(parseDeadline)
+    .map((d) => {
+      const parsed = parseDeadline(d);
+      if (!parsed) return null;
+      const days = daysUntil(parsed.date);
+      if (days < 0 || days > 7) return null;
+      return {
+        name: parsed.name,
+        daysLeft: days,
+        tier: days <= 1 ? "critical" : days <= 3 ? "high" : "elevated",
+      } as UrgentItem;
+    })
     .filter(Boolean)
-    .map((d) => ({ name: d!.name, daysLeft: daysUntil(d!.date) }))
-    .filter((d) => d.daysLeft >= 0 && d.daysLeft <= 7)
-    .map((d) => ({
-      ...d,
-      tier: (d.daysLeft <= 1 ? "critical" : d.daysLeft <= 3 ? "high" : "elevated") as UrgentItem["tier"],
-    }))
-    .sort((a, b) => a.daysLeft - b.daysLeft);
+    .sort((a, b) => a!.daysLeft - b!.daysLeft) as UrgentItem[];
 }
 
 const MOOD_LABELS: Record<string, { emoji: string; label: string; color: string }> = {
@@ -149,6 +136,7 @@ function getStudySteps(task: { type: string; subject: string; title: string; dur
   return steps;
 }
 
+/* ── Task timer ────────────────────────────────────────────────── */
 interface TimerState {
   remaining: number;
   running: boolean;
@@ -185,6 +173,12 @@ function TaskTimer({ durationMinutes, taskId }: { durationMinutes: number; taskI
     return clearTimer;
   }, [state.running, clearTimer]);
 
+  // Reset when taskId changes (carousel navigation)
+  useEffect(() => {
+    clearTimer();
+    setState({ remaining: durationMinutes * 60, running: false, finished: false });
+  }, [taskId, durationMinutes, clearTimer]);
+
   const toggle = () => {
     if (state.finished) return;
     setState((prev) => ({ ...prev, running: !prev.running }));
@@ -210,7 +204,6 @@ function TaskTimer({ durationMinutes, taskId }: { durationMinutes: number; taskI
           : "border-border bg-muted/40"
       )}
     >
-      {/* Arc progress */}
       <div className="relative w-8 h-8 shrink-0">
         <svg viewBox="0 0 32 32" className="w-8 h-8 -rotate-90">
           <circle cx="16" cy="16" r="12" fill="none" stroke="hsl(var(--border))" strokeWidth="2.5" />
@@ -228,16 +221,12 @@ function TaskTimer({ durationMinutes, taskId }: { durationMinutes: number; taskI
           <Bell className="absolute inset-0 m-auto w-3.5 h-3.5 text-primary animate-pulse" />
         )}
       </div>
-
-      {/* Time display */}
       <span className={cn(
         "font-mono text-sm tabular-nums tracking-tight",
         state.finished ? "text-primary" : state.running ? "text-[hsl(156_18%_65%)]" : "text-muted-foreground"
       )}>
         {state.finished ? "Done!" : `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`}
       </span>
-
-      {/* Controls */}
       <div className="flex items-center gap-1 ml-auto">
         {!state.finished && (
           <button
@@ -296,7 +285,7 @@ function InlineEditForm({
     setForm((f) => ({ ...f, [k]: v }));
 
   return (
-    <div className="p-4 space-y-3">
+    <div className="p-5 space-y-3">
       <div className="flex items-center justify-between mb-1">
         <p className="editorial-label">Edit task</p>
         <button onClick={onCancel} className="text-muted-foreground hover:text-foreground transition-colors">
@@ -304,58 +293,56 @@ function InlineEditForm({
         </button>
       </div>
 
-      <div className="space-y-2">
-        <input
-          className="w-full bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-          value={form.title}
-          onChange={(e) => update("title", e.target.value)}
-          placeholder="Task title"
-        />
+      <input
+        className="w-full bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+        value={form.title}
+        onChange={(e) => update("title", e.target.value)}
+        placeholder="Task title"
+      />
 
-        <div className="grid grid-cols-2 gap-2">
-          <select
-            className="bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            value={form.subject}
-            onChange={(e) => update("subject", e.target.value)}
-          >
-            {[...subjects, "Break", "Wellness"].map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-          <select
-            className="bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            value={form.type}
-            onChange={(e) => update("type", e.target.value as EditFormState["type"])}
-          >
-            <option value="study">Study</option>
-            <option value="break">Break</option>
-            <option value="wellbeing">Wellbeing</option>
-          </select>
-        </div>
+      <div className="grid grid-cols-2 gap-2">
+        <select
+          className="bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          value={form.subject}
+          onChange={(e) => update("subject", e.target.value)}
+        >
+          {[...subjects, "Break", "Wellness"].map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
+        </select>
+        <select
+          className="bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          value={form.type}
+          onChange={(e) => update("type", e.target.value as EditFormState["type"])}
+        >
+          <option value="study">Study</option>
+          <option value="break">Break</option>
+          <option value="wellbeing">Wellbeing</option>
+        </select>
+      </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <div className="flex items-center gap-1.5 bg-muted/60 border border-border rounded-md px-3 py-1.5">
-            <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            <input
-              type="number"
-              min={5}
-              max={180}
-              className="w-full bg-transparent text-sm text-foreground focus:outline-none"
-              value={form.durationMinutes}
-              onChange={(e) => update("durationMinutes", parseInt(e.target.value, 10) || 30)}
-            />
-            <span className="text-xs text-muted-foreground shrink-0">min</span>
-          </div>
-          <select
-            className="bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            value={form.difficulty}
-            onChange={(e) => update("difficulty", e.target.value as EditFormState["difficulty"])}
-          >
-            <option value="easy">Easy</option>
-            <option value="medium">Medium</option>
-            <option value="hard">Hard</option>
-          </select>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="flex items-center gap-1.5 bg-muted/60 border border-border rounded-md px-3 py-1.5">
+          <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          <input
+            type="number"
+            min={5}
+            max={180}
+            className="w-full bg-transparent text-sm text-foreground focus:outline-none"
+            value={form.durationMinutes}
+            onChange={(e) => update("durationMinutes", parseInt(e.target.value, 10) || 30)}
+          />
+          <span className="text-xs text-muted-foreground shrink-0">min</span>
         </div>
+        <select
+          className="bg-muted/60 border border-border rounded-md px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          value={form.difficulty}
+          onChange={(e) => update("difficulty", e.target.value as EditFormState["difficulty"])}
+        >
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+        </select>
       </div>
 
       <div className="flex gap-2 pt-1">
@@ -372,272 +359,6 @@ function InlineEditForm({
           Cancel
         </Button>
       </div>
-    </div>
-  );
-}
-
-/* ── Sortable task card wrapper ────────────────────────────────── */
-function SortableTaskCard({
-  task,
-  subjects,
-  isDraggingActive,
-  expandedTasks,
-  editingId,
-  swappingId,
-  onToggleExpand,
-  onDone,
-  onTooHard,
-  onEdit,
-  onEditSave,
-  onEditCancel,
-  onDelete,
-  onSwapSubject,
-  editSaving,
-  deletingId,
-}: {
-  task: Task;
-  subjects: string[];
-  isDraggingActive: boolean;
-  expandedTasks: Set<number>;
-  editingId: number | null;
-  swappingId: number | null;
-  onToggleExpand: (id: number) => void;
-  onDone: (id: number) => void;
-  onTooHard: (id: number) => void;
-  onEdit: (id: number) => void;
-  onEditSave: (id: number, data: EditFormState) => void;
-  onEditCancel: () => void;
-  onDelete: (id: number) => void;
-  onSwapSubject: (id: number, subject: string) => void;
-  editSaving: boolean;
-  deletingId: number | null;
-}) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: task.id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
-
-  const Icon = TYPE_ICONS[task.type as keyof typeof TYPE_ICONS] || BookOpen;
-  const isDone = task.status === "done";
-  const isSwapping = swappingId === task.id;
-  const isExpanded = expandedTasks.has(task.id);
-  const isEditing = editingId === task.id;
-  const isDeleting = deletingId === task.id;
-  const steps = getStudySteps(task as any);
-  const [showSubjectSwap, setShowSubjectSwap] = useState(false);
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={cn(
-        "rounded-lg border bg-card transition-all select-none",
-        isDone ? "border-[hsl(156_18%_20%)]" : "border-border",
-        isDragging ? "opacity-40 shadow-xl z-50" : "",
-      )}
-    >
-      {isEditing ? (
-        <InlineEditForm
-          task={task}
-          subjects={subjects}
-          onSave={(data) => onEditSave(task.id, data)}
-          onCancel={onEditCancel}
-          saving={editSaving}
-        />
-      ) : (
-        <>
-          <div className="p-5">
-            <div className="flex items-start gap-3">
-              {/* Drag handle */}
-              <button
-                className="mt-0.5 cursor-grab active:cursor-grabbing text-muted-foreground/40 hover:text-muted-foreground transition-colors shrink-0 touch-none"
-                {...attributes}
-                {...listeners}
-                tabIndex={-1}
-              >
-                <GripVertical className="w-4 h-4" />
-              </button>
-
-              <div className={cn(
-                "w-9 h-9 rounded-md flex items-center justify-center shrink-0",
-                task.type === "study" ? "bg-primary/10"
-                  : task.type === "break" ? "bg-amber-500/10"
-                  : "bg-primary/8"
-              )}>
-                <Icon className={cn(
-                  "w-4.5 h-4.5",
-                  task.type === "study" ? "text-primary"
-                    : task.type === "break" ? "text-amber-400"
-                    : "text-primary/70"
-                )} />
-              </div>
-
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                  <h3 className={cn(
-                    "font-medium text-[15px] font-sans",
-                    isDone ? "line-through text-muted-foreground" : "text-foreground"
-                  )}>
-                    {task.title}
-                  </h3>
-                  {isDone && (
-                    <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
-                      <Check className="w-3.5 h-3.5 text-[hsl(156_18%_58%)]" />
-                    </motion.div>
-                  )}
-                  {task.manuallyEdited && (
-                    <span className="text-[9px] font-semibold uppercase tracking-widest px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                      Custom
-                    </span>
-                  )}
-                </div>
-
-                {/* Subject + meta row */}
-                <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
-                  <div className="flex items-center gap-1 group/sub relative">
-                    <span>{task.subject}</span>
-                    {!isDone && (
-                      <button
-                        onClick={() => setShowSubjectSwap((v) => !v)}
-                        className="opacity-0 group-hover/sub:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
-                        title="Swap subject"
-                      >
-                        <ArrowLeftRight className="w-3 h-3" />
-                      </button>
-                    )}
-                    {showSubjectSwap && (
-                      <div className="absolute top-5 left-0 z-20 bg-card border border-border rounded-lg shadow-lg py-1 min-w-[140px]">
-                        {[...subjects, "Break", "Wellness"].map((s) => (
-                          <button
-                            key={s}
-                            className="w-full text-left px-3 py-1.5 text-xs hover:bg-muted transition-colors text-foreground"
-                            onClick={() => {
-                              onSwapSubject(task.id, s);
-                              setShowSubjectSwap(false);
-                            }}
-                          >
-                            {s}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <span className="opacity-40">·</span>
-                  <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{task.durationMinutes}m</span>
-                  <span className={cn("px-2 py-0.5 rounded border text-[10px] font-medium uppercase tracking-wide", DIFFICULTY_COLORS[task.difficulty as keyof typeof DIFFICULTY_COLORS])}>
-                    {task.difficulty}
-                  </span>
-                </div>
-                {task.description && <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{task.description}</p>}
-
-                {!isDone && (
-                  <div className="mt-3">
-                    <TaskTimer key={task.id} durationMinutes={task.durationMinutes} taskId={task.id} />
-                  </div>
-                )}
-              </div>
-
-              {/* Action buttons column */}
-              <div className="flex flex-col gap-1.5 shrink-0 items-end">
-                {!isDone && (
-                  <div className="flex gap-1">
-                    <Button
-                      size="sm"
-                      className="rounded-md h-7 text-xs bg-[hsl(156_18%_25%)] hover:bg-[hsl(156_18%_30%)] text-[hsl(156_18%_80%)] border-0 font-medium"
-                      onClick={() => onDone(task.id)}
-                    >
-                      <Check className="w-3 h-3 mr-1" /> Done
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="rounded-md h-7 text-xs"
-                      onClick={() => onTooHard(task.id)}
-                      disabled={isSwapping}
-                    >
-                      {isSwapping ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Frown className="w-3 h-3 mr-1" />}
-                      Too Hard
-                    </Button>
-                  </div>
-                )}
-
-                {/* Edit / Delete row */}
-                {!isDone && (
-                  <div className="flex gap-1">
-                    <button
-                      onClick={() => onEdit(task.id)}
-                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-1 rounded hover:bg-muted"
-                      title="Edit task"
-                    >
-                      <Pencil className="w-3 h-3" />
-                    </button>
-                    <button
-                      onClick={() => onDelete(task.id)}
-                      disabled={isDeleting}
-                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-rose-400 transition-colors px-1.5 py-1 rounded hover:bg-rose-500/10"
-                      title="Delete task"
-                    >
-                      {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
-                    </button>
-                    <button
-                      onClick={() => onToggleExpand(task.id)}
-                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-1 rounded hover:bg-muted"
-                    >
-                      <ListChecks className="w-3 h-3" />
-                      {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                    </button>
-                  </div>
-                )}
-                {isDone && (
-                  <button
-                    onClick={() => onToggleExpand(task.id)}
-                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-1 rounded hover:bg-muted"
-                  >
-                    <ListChecks className="w-3 h-3" />
-                    {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Expandable steps */}
-          <AnimatePresence>
-            {isExpanded && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="overflow-hidden"
-              >
-                <div className="px-5 pb-5 border-t border-border">
-                  <div className="mt-4 space-y-2.5">
-                    <p className="editorial-label mb-3">Step-by-step guide</p>
-                    {steps.map((step, i) => (
-                      <div key={i} className="flex items-start gap-3">
-                        <div className="w-4.5 h-4.5 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 text-[9px] font-bold mt-0.5">
-                          {i + 1}
-                        </div>
-                        <p className="text-sm text-foreground leading-relaxed">{step}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </>
-      )}
     </div>
   );
 }
@@ -677,7 +398,7 @@ function AddTaskForm({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
-      className="rounded-lg border border-primary/30 bg-card p-4 space-y-3"
+      className="rounded-xl border border-primary/30 bg-card p-4 space-y-3"
     >
       <div className="flex items-center justify-between">
         <p className="editorial-label">New task</p>
@@ -757,6 +478,252 @@ function AddTaskForm({
   );
 }
 
+/* ── Carousel task card ────────────────────────────────────────── */
+function CarouselTaskCard({
+  task,
+  subjects,
+  isExpanded,
+  editingId,
+  swappingId,
+  deletingId,
+  editSaving,
+  onToggleExpand,
+  onDone,
+  onTooHard,
+  onEdit,
+  onEditSave,
+  onEditCancel,
+  onDelete,
+  onSwapSubject,
+}: {
+  task: Task;
+  subjects: string[];
+  isExpanded: boolean;
+  editingId: number | null;
+  swappingId: number | null;
+  deletingId: number | null;
+  editSaving: boolean;
+  onToggleExpand: (id: number) => void;
+  onDone: (id: number) => void;
+  onTooHard: (id: number) => void;
+  onEdit: (id: number) => void;
+  onEditSave: (id: number, data: EditFormState) => void;
+  onEditCancel: () => void;
+  onDelete: (id: number) => void;
+  onSwapSubject: (id: number, subject: string) => void;
+}) {
+  const Icon = TYPE_ICONS[task.type as keyof typeof TYPE_ICONS] || BookOpen;
+  const isDone = task.status === "done";
+  const isSwapping = swappingId === task.id;
+  const isEditing = editingId === task.id;
+  const isDeleting = deletingId === task.id;
+  const steps = getStudySteps(task as any);
+  const [showSubjectSwap, setShowSubjectSwap] = useState(false);
+
+  return (
+    <motion.div
+      key={task.id}
+      initial={{ opacity: 0, x: 30 }}
+      animate={{ opacity: isDone ? 0.7 : 1, x: 0 }}
+      exit={{ opacity: 0, x: -30 }}
+      transition={{ duration: 0.22, ease: "easeOut" }}
+      className={cn(
+        "rounded-xl border bg-card transition-all",
+        isDone ? "border-[hsl(156_18%_20%)]" : "border-border",
+      )}
+    >
+      {isEditing ? (
+        <InlineEditForm
+          task={task}
+          subjects={subjects}
+          onSave={(data) => onEditSave(task.id, data)}
+          onCancel={onEditCancel}
+          saving={editSaving}
+        />
+      ) : (
+        <>
+          {/* Card body */}
+          <div className="p-6">
+            {/* Top: icon + title + actions */}
+            <div className="flex items-start gap-4">
+              <div className={cn(
+                "w-11 h-11 rounded-lg flex items-center justify-center shrink-0",
+                task.type === "study" ? "bg-primary/10"
+                  : task.type === "break" ? "bg-amber-500/10"
+                  : "bg-primary/8"
+              )}>
+                <Icon className={cn(
+                  "w-5 h-5",
+                  task.type === "study" ? "text-primary"
+                    : task.type === "break" ? "text-amber-400"
+                    : "text-primary/70"
+                )} />
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap mb-1">
+                  <h2 className={cn(
+                    "font-semibold text-lg leading-snug font-sans",
+                    isDone ? "line-through text-muted-foreground" : "text-foreground"
+                  )}>
+                    {task.title}
+                  </h2>
+                  {isDone && (
+                    <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
+                      <Check className="w-4 h-4 text-[hsl(156_18%_58%)]" />
+                    </motion.div>
+                  )}
+                  {task.manuallyEdited && (
+                    <span className="text-[9px] font-semibold uppercase tracking-widest px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                      Custom
+                    </span>
+                  )}
+                </div>
+
+                {/* Subject + meta */}
+                <div className="flex items-center gap-2 flex-wrap text-sm text-muted-foreground">
+                  <div className="flex items-center gap-1 group/sub relative">
+                    <span>{task.subject}</span>
+                    {!isDone && (
+                      <button
+                        onClick={() => setShowSubjectSwap((v) => !v)}
+                        className="opacity-0 group-hover/sub:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
+                        title="Swap subject"
+                      >
+                        <ArrowLeftRight className="w-3 h-3" />
+                      </button>
+                    )}
+                    {showSubjectSwap && (
+                      <div className="absolute top-6 left-0 z-20 bg-card border border-border rounded-lg shadow-lg py-1 min-w-[140px]">
+                        {[...subjects, "Break", "Wellness"].map((s) => (
+                          <button
+                            key={s}
+                            className="w-full text-left px-3 py-1.5 text-xs hover:bg-muted transition-colors text-foreground"
+                            onClick={() => {
+                              onSwapSubject(task.id, s);
+                              setShowSubjectSwap(false);
+                            }}
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <span className="opacity-40">·</span>
+                  <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" />{task.durationMinutes}m</span>
+                  <span className={cn("px-2 py-0.5 rounded border text-[10px] font-medium uppercase tracking-wide", DIFFICULTY_COLORS[task.difficulty as keyof typeof DIFFICULTY_COLORS])}>
+                    {task.difficulty}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Description */}
+            {task.description && (
+              <p className="text-sm text-muted-foreground mt-4 leading-relaxed pl-[60px]">{task.description}</p>
+            )}
+
+            {/* Timer */}
+            {!isDone && (
+              <div className="mt-4 pl-[60px]">
+                <TaskTimer key={task.id} durationMinutes={task.durationMinutes} taskId={task.id} />
+              </div>
+            )}
+
+            {/* Action buttons */}
+            <div className="mt-5 pl-[60px] flex items-center justify-between">
+              <div className="flex gap-2">
+                {!isDone && (
+                  <>
+                    <Button
+                      size="sm"
+                      className="rounded-lg h-9 text-sm px-4 bg-[hsl(156_18%_25%)] hover:bg-[hsl(156_18%_30%)] text-[hsl(156_18%_80%)] border-0 font-medium"
+                      onClick={() => onDone(task.id)}
+                    >
+                      <Check className="w-3.5 h-3.5 mr-1.5" /> Done
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="rounded-lg h-9 text-sm"
+                      onClick={() => onTooHard(task.id)}
+                      disabled={isSwapping}
+                    >
+                      {isSwapping ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <Frown className="w-3.5 h-3.5 mr-1.5" />}
+                      Too Hard
+                    </Button>
+                  </>
+                )}
+              </div>
+
+              {/* Utility controls */}
+              <div className="flex items-center gap-1">
+                {!isDone && (
+                  <>
+                    <button
+                      onClick={() => onEdit(task.id)}
+                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1.5 rounded-md hover:bg-muted"
+                      title="Edit task"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => onDelete(task.id)}
+                      disabled={isDeleting}
+                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-rose-400 transition-colors px-2 py-1.5 rounded-md hover:bg-rose-500/10"
+                      title="Delete task"
+                    >
+                      {isDeleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                    </button>
+                  </>
+                )}
+                <button
+                  onClick={() => onToggleExpand(task.id)}
+                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1.5 rounded-md hover:bg-muted"
+                  title="Show steps"
+                >
+                  <ListChecks className="w-3.5 h-3.5" />
+                  <span className="text-xs">{isExpanded ? "Hide" : "Steps"}</span>
+                  {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Expandable steps */}
+          <AnimatePresence>
+            {isExpanded && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.22 }}
+                className="overflow-hidden"
+              >
+                <div className="px-6 pb-6 border-t border-border">
+                  <div className="mt-4 space-y-2.5">
+                    <p className="editorial-label mb-3">Step-by-step guide</p>
+                    {steps.map((step, i) => (
+                      <div key={i} className="flex items-start gap-3">
+                        <div className="w-5 h-5 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 text-[9px] font-bold mt-0.5">
+                          {i + 1}
+                        </div>
+                        <p className="text-sm text-foreground leading-relaxed">{step}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </>
+      )}
+    </motion.div>
+  );
+}
+
+/* ── Plan page ─────────────────────────────────────────────────── */
 export default function Plan() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -775,40 +742,50 @@ export default function Plan() {
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
   const addManualTask = useAddManualTask();
-  const reorderTasks = useReorderTasks();
 
-  const subjects: string[] = useMemo(() => profile?.subjects ?? [], [profile]);
+  const profileSubjects: string[] = useMemo(() => profile?.subjects ?? [], [profile]);
 
-  // Editing state
+  // Editing / adding state
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [addingTask, setAddingTask] = useState(false);
   const [addSaving, setAddSaving] = useState(false);
 
-  // DnD state
-  const [activeId, setActiveId] = useState<number | null>(null);
-  const [orderedTasks, setOrderedTasks] = useState<Task[]>([]);
+  // Carousel state
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
 
-  // Sensors — require 8px movement before activating drag
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
-  );
-
+  // Build ordered task list (sorted by sortOrder)
   const activeTasks = useMemo(
     () => tasks.filter((t: Task) => t.status !== "swapped"),
     [tasks]
   );
+  const orderedTasks = useMemo(
+    () => [...activeTasks].sort((a: Task, b: Task) =>
+      a.sortOrder !== b.sortOrder ? a.sortOrder - b.sortOrder : a.id - b.id
+    ),
+    [activeTasks]
+  );
 
-  // Sync orderedTasks with activeTasks when data changes, preserving sortOrder
+  // Filtered tasks for carousel display
+  const displayTasks = useMemo(
+    () => subjectFilter
+      ? orderedTasks.filter((t) => t.subject === subjectFilter)
+      : orderedTasks,
+    [orderedTasks, subjectFilter]
+  );
+
+  // Unique subjects in today's plan (for filter chips)
+  const planSubjects = useMemo(
+    () => Array.from(new Set(orderedTasks.map((t) => t.subject))),
+    [orderedTasks]
+  );
+
+  // Clamp currentIndex when displayTasks changes
   useEffect(() => {
-    const sorted = [...activeTasks].sort((a: Task, b: Task) =>
-      a.sortOrder !== b.sortOrder
-        ? a.sortOrder - b.sortOrder
-        : a.id - b.id
-    );
-    setOrderedTasks(sorted);
-  }, [activeTasks]);
+    setCurrentIndex((prev) => Math.min(prev, Math.max(0, displayTasks.length - 1)));
+  }, [displayTasks.length]);
 
   const completedCount = orderedTasks.filter((t) => t.status === "done").length;
   const completionPct = orderedTasks.length > 0 ? Math.round((completedCount / orderedTasks.length) * 100) : 0;
@@ -819,7 +796,6 @@ export default function Plan() {
     () => getUrgentDeadlines(profile?.deadlines ?? []),
     [profile?.deadlines]
   );
-
   const primaryUrgent = urgentDeadlines[0] ?? null;
 
   const examUrgency = useMemo(() => {
@@ -837,10 +813,15 @@ export default function Plan() {
     return `${primaryUrgent?.name} is in ${primaryUrgent?.daysLeft} days — it's been factored into today's plan.`;
   }, [urgentDeadlines, primaryUrgent, profile?.deadlines]);
 
+  /* ── Handlers ── */
   const handleDone = async (id: number) => {
     try {
       await updateStatus.mutateAsync({ id, data: { status: "done" } });
       queryClient.invalidateQueries({ queryKey: getGetTasksQueryKey({ date: today }) });
+      // Advance to next undone task if available
+      setCurrentIndex((prev) =>
+        prev < displayTasks.length - 1 ? prev + 1 : prev
+      );
     } catch {
       toast({ title: "Failed to mark task", variant: "destructive" });
     }
@@ -864,6 +845,7 @@ export default function Plan() {
     try {
       await generatePlan.mutateAsync({ data: { mood: todayMood.mood as any, date: today } });
       queryClient.invalidateQueries({ queryKey: getGetTasksQueryKey({ date: today }) });
+      setCurrentIndex(0);
       toast({ title: "Plan regenerated!" });
     } catch {
       toast({ title: "Failed to regenerate", variant: "destructive" });
@@ -933,31 +915,8 @@ export default function Plan() {
     }
   };
 
-  const handleDragStart = (event: DragStartEvent) => {
-    setActiveId(event.active.id as number);
-  };
-
-  const handleDragEnd = async (event: DragEndEvent) => {
-    const { active, over } = event;
-    setActiveId(null);
-    if (!over || active.id === over.id) return;
-
-    setOrderedTasks((prev) => {
-      const oldIndex = prev.findIndex((t) => t.id === active.id);
-      const newIndex = prev.findIndex((t) => t.id === over.id);
-      const reordered = arrayMove(prev, oldIndex, newIndex);
-
-      reorderTasks.mutate({
-        data: {
-          tasks: reordered.map((t, i) => ({ id: t.id, sortOrder: i })),
-        },
-      });
-
-      return reordered;
-    });
-  };
-
   const mood = todayMood ? MOOD_LABELS[todayMood.mood] : null;
+  const currentTask = displayTasks[currentIndex] ?? null;
 
   return (
     <Layout>
@@ -1043,9 +1002,7 @@ export default function Plan() {
                             key={d.name}
                             className="text-sm font-semibold"
                             style={{
-                              color: d.tier === "critical" ? "#ef4444"
-                                : d.tier === "high" ? "#f5a623"
-                                : "#00c9a7",
+                              color: d.tier === "critical" ? "#ef4444" : d.tier === "high" ? "#f5a623" : "#00c9a7",
                             }}
                           >
                             {d.tier === "critical" ? "⚡⚡⚡" : d.tier === "high" ? "⚡⚡" : "⚡"}
@@ -1057,7 +1014,7 @@ export default function Plan() {
                           </span>
                         ))}
                       </div>
-                      <p className="text-xs mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                      <p className="text-xs mt-0.5 text-muted-foreground">
                         {primaryUrgent?.tier === "critical"
                           ? "Plan fully optimised — all study slots dedicated to this exam."
                           : primaryUrgent?.tier === "high"
@@ -1084,97 +1041,156 @@ export default function Plan() {
               </div>
             ) : (
               <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-                {/* Task list */}
-                <div className="space-y-2">
-                  <DndContext
-                    sensors={sensors}
-                    collisionDetection={closestCenter}
-                    onDragStart={handleDragStart}
-                    onDragEnd={handleDragEnd}
-                  >
-                    <SortableContext
-                      items={orderedTasks.map((t) => t.id)}
-                      strategy={verticalListSortingStrategy}
-                    >
-                      <AnimatePresence mode="popLayout">
-                        {orderedTasks.map((task) => (
-                          <motion.div
-                            key={task.id}
-                            layout
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: task.status === "done" ? 0.5 : 1, y: 0 }}
-                            exit={{ opacity: 0, x: -60, height: 0 }}
-                            transition={{ duration: 0.2 }}
-                          >
-                            <SortableTaskCard
-                              task={task}
-                              subjects={subjects}
-                              isDraggingActive={activeId !== null}
-                              expandedTasks={expandedTasks}
-                              editingId={editingId}
-                              swappingId={swappingId}
-                              onToggleExpand={toggleExpand}
-                              onDone={handleDone}
-                              onTooHard={handleTooHard}
-                              onEdit={(id) => setEditingId(id)}
-                              onEditSave={handleEditSave}
-                              onEditCancel={() => setEditingId(null)}
-                              onDelete={handleDelete}
-                              onSwapSubject={handleSwapSubject}
-                              editSaving={editSaving}
-                              deletingId={deletingId}
+                {/* Main carousel column */}
+                <div className="space-y-4">
+
+                  {/* Subject filter chips */}
+                  {planSubjects.length > 1 && (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider shrink-0">Study:</span>
+                      <button
+                        onClick={() => { setSubjectFilter(null); setCurrentIndex(0); }}
+                        className={cn(
+                          "px-3 py-1 rounded-full border text-xs font-medium transition-all",
+                          subjectFilter === null
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                        )}
+                      >
+                        All
+                      </button>
+                      {planSubjects.map((sub) => (
+                        <button
+                          key={sub}
+                          onClick={() => { setSubjectFilter(sub === subjectFilter ? null : sub); setCurrentIndex(0); }}
+                          className={cn(
+                            "px-3 py-1 rounded-full border text-xs font-medium transition-all",
+                            subjectFilter === sub
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                          )}
+                        >
+                          {sub}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Carousel navigation */}
+                  {displayTasks.length > 0 && (
+                    <div className="flex items-center justify-between">
+                      <button
+                        onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+                        disabled={currentIndex === 0}
+                        className={cn(
+                          "flex items-center gap-1 text-sm font-medium transition-all px-3 py-1.5 rounded-lg border",
+                          currentIndex === 0
+                            ? "border-transparent text-muted-foreground/40 cursor-not-allowed"
+                            : "border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
+                        )}
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                        Previous
+                      </button>
+
+                      <div className="flex items-center gap-3">
+                        {/* Dot indicators */}
+                        <div className="flex items-center gap-1">
+                          {displayTasks.map((t, i) => (
+                            <button
+                              key={t.id}
+                              onClick={() => setCurrentIndex(i)}
+                              className={cn(
+                                "rounded-full transition-all duration-200",
+                                i === currentIndex
+                                  ? "w-4 h-1.5 bg-primary"
+                                  : t.status === "done"
+                                  ? "w-1.5 h-1.5 bg-primary/40"
+                                  : "w-1.5 h-1.5 bg-muted-foreground/30 hover:bg-muted-foreground/60"
+                              )}
                             />
-                          </motion.div>
-                        ))}
-                      </AnimatePresence>
-                    </SortableContext>
+                          ))}
+                        </div>
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {currentIndex + 1} / {displayTasks.length}
+                        </span>
+                      </div>
 
-                    <DragOverlay>
-                      {activeId !== null && (() => {
-                        const t = orderedTasks.find((x) => x.id === activeId);
-                        if (!t) return null;
-                        const Icon = TYPE_ICONS[t.type as keyof typeof TYPE_ICONS] || BookOpen;
-                        return (
-                          <div className="rounded-lg border border-primary/50 bg-card shadow-2xl p-4 opacity-95">
-                            <div className="flex items-center gap-3">
-                              <GripVertical className="w-4 h-4 text-muted-foreground" />
-                              <div className={cn("w-8 h-8 rounded-md flex items-center justify-center shrink-0",
-                                t.type === "study" ? "bg-primary/10" : t.type === "break" ? "bg-amber-500/10" : "bg-primary/8"
-                              )}>
-                                <Icon className={cn("w-4 h-4", t.type === "study" ? "text-primary" : t.type === "break" ? "text-amber-400" : "text-primary/70")} />
-                              </div>
-                              <div>
-                                <p className="font-medium text-sm">{t.title}</p>
-                                <p className="text-xs text-muted-foreground">{t.subject} · {t.durationMinutes}m</p>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })()}
-                    </DragOverlay>
-                  </DndContext>
+                      <button
+                        onClick={() => setCurrentIndex((i) => Math.min(displayTasks.length - 1, i + 1))}
+                        disabled={currentIndex === displayTasks.length - 1}
+                        className={cn(
+                          "flex items-center gap-1 text-sm font-medium transition-all px-3 py-1.5 rounded-lg border",
+                          currentIndex === displayTasks.length - 1
+                            ? "border-transparent text-muted-foreground/40 cursor-not-allowed"
+                            : "border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
+                        )}
+                      >
+                        Next
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
 
-                  {/* Add task section */}
-                  <AnimatePresence>
-                    {addingTask && (
-                      <AddTaskForm
-                        subjects={subjects}
-                        onAdd={handleAddTask}
-                        onCancel={() => setAddingTask(false)}
-                        saving={addSaving}
+                  {/* Task card */}
+                  <AnimatePresence mode="wait">
+                    {currentTask ? (
+                      <CarouselTaskCard
+                        key={currentTask.id}
+                        task={currentTask}
+                        subjects={profileSubjects}
+                        isExpanded={expandedTasks.has(currentTask.id)}
+                        editingId={editingId}
+                        swappingId={swappingId}
+                        deletingId={deletingId}
+                        editSaving={editSaving}
+                        onToggleExpand={toggleExpand}
+                        onDone={handleDone}
+                        onTooHard={handleTooHard}
+                        onEdit={(id) => setEditingId(id)}
+                        onEditSave={handleEditSave}
+                        onEditCancel={() => setEditingId(null)}
+                        onDelete={handleDelete}
+                        onSwapSubject={handleSwapSubject}
                       />
+                    ) : (
+                      displayTasks.length === 0 && subjectFilter && (
+                        <motion.div
+                          key="no-subject"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          className="flex flex-col items-center justify-center py-20 text-center space-y-2"
+                        >
+                          <p className="text-muted-foreground text-sm">No tasks for <span className="text-foreground font-medium">{subjectFilter}</span> today.</p>
+                          <button onClick={() => setSubjectFilter(null)} className="text-xs text-primary hover:underline">Show all tasks</button>
+                        </motion.div>
+                      )
                     )}
                   </AnimatePresence>
 
-                  {!addingTask && (
-                    <button
-                      onClick={() => setAddingTask(true)}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors text-sm"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      Add task
-                    </button>
-                  )}
+                  {/* Add task */}
+                  <div className="pt-2">
+                    <AnimatePresence>
+                      {addingTask && (
+                        <AddTaskForm
+                          subjects={profileSubjects}
+                          onAdd={handleAddTask}
+                          onCancel={() => setAddingTask(false)}
+                          saving={addSaving}
+                        />
+                      )}
+                    </AnimatePresence>
+
+                    {!addingTask && (
+                      <button
+                        onClick={() => setAddingTask(true)}
+                        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-dashed border-border text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors text-sm"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add task
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Sidebar info */}
@@ -1223,37 +1239,24 @@ export default function Plan() {
                             .filter((item) => item.days === null || item.days >= 0)
                             .sort((a, b) => (a.days ?? 999) - (b.days ?? 999))
                             .map((item, i) => (
-                          <li key={i} className="flex items-start gap-2.5">
-                            <div
-                              className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0"
-                              style={{
-                                background: item.tier === "critical" ? "#ef4444"
-                                  : item.tier === "high" ? "#f5a623"
-                                  : item.tier === "elevated" ? "#00c9a7"
-                                  : "hsl(var(--muted-foreground))",
-                              }}
-                            />
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm text-foreground leading-snug">{item.name}</p>
-                              {item.days !== null && (
-                                <p
-                                  className="text-[11px] font-medium mt-0.5"
+                              <li key={i} className="flex items-start gap-2.5">
+                                <div
+                                  className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0"
                                   style={{
-                                    color: item.tier === "critical" ? "#ef4444"
+                                    background: item.tier === "critical" ? "#ef4444"
                                       : item.tier === "high" ? "#f5a623"
                                       : item.tier === "elevated" ? "#00c9a7"
                                       : "hsl(var(--muted-foreground))",
                                   }}
-                                >
-                                  {item.days === 0 ? "Today"
-                                    : item.days === 1 ? "Tomorrow"
-                                    : `In ${item.days} days`}
-                                  {item.tier === "critical" ? " · CRITICAL" : item.tier === "high" ? " · HIGH" : ""}
-                                </p>
-                              )}
-                            </div>
-                          </li>
-                        ));
+                                />
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm text-foreground leading-snug">{item.name}</p>
+                                  <p className="text-xs text-muted-foreground">
+                                    {item.days === null ? "No date" : item.days === 0 ? "Today" : item.days === 1 ? "Tomorrow" : `In ${item.days} days`}
+                                  </p>
+                                </div>
+                              </li>
+                            ));
                         })()}
                       </ul>
                     </div>
