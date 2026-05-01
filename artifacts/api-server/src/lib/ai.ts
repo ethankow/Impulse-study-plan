@@ -39,6 +39,62 @@ interface PlanContext {
   recentHistory: Array<{ date: string; completed: number; total: number }>;
 }
 
+function parseDeadline(deadline: string): { date: string; name: string } | null {
+  const match = deadline.match(/^(\d{4}-\d{2}-\d{2})\s*[·•]\s*(.+)$/);
+  if (!match) return null;
+  return { date: match[1], name: match[2].trim() };
+}
+
+function daysUntil(deadlineDateStr: string, todayStr: string): number {
+  const target = new Date(deadlineDateStr + "T00:00:00");
+  const now = new Date(todayStr + "T00:00:00");
+  return Math.round((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+export interface UrgentDeadline {
+  name: string;
+  date: string;
+  daysLeft: number;
+  tier: "critical" | "high" | "elevated";
+  subject: string | null;
+}
+
+export function computeUrgentDeadlines(deadlines: string[], today: string): UrgentDeadline[] {
+  return deadlines
+    .map(parseDeadline)
+    .filter(Boolean)
+    .map((d) => {
+      const daysLeft = daysUntil(d!.date, today);
+      return { ...d!, daysLeft };
+    })
+    .filter((d) => d.daysLeft >= 0 && d.daysLeft <= 7)
+    .map((d) => ({
+      ...d,
+      tier: (d.daysLeft <= 1 ? "critical" : d.daysLeft <= 3 ? "high" : "elevated") as "critical" | "high" | "elevated",
+      subject: extractSubjectName(d.name),
+    }))
+    .sort((a, b) => a.daysLeft - b.daysLeft);
+}
+
+function extractSubjectName(deadlineName: string): string | null {
+  // Try to match known subject keywords at the start
+  const lower = deadlineName.toLowerCase();
+  const subjectKeywords = [
+    "mathematics", "math", "maths", "physics", "chemistry", "biology",
+    "history", "literature", "english", "economics", "geography",
+    "psychology", "computer science", "malay", "additional mathematics",
+  ];
+  for (const kw of subjectKeywords) {
+    if (lower.startsWith(kw)) {
+      return deadlineName.slice(0, kw.length);
+    }
+    if (lower.includes(kw)) {
+      return kw.charAt(0).toUpperCase() + kw.slice(1);
+    }
+  }
+  return null;
+}
+
 export async function generateDailyPlan(ctx: PlanContext): Promise<TaskInput[]> {
   const moodGuidance: Record<string, string> = {
     tired: "The student is tired. Generate 4-6 tasks with lighter cognitive load, more breaks, and shorter study sessions. Prioritize wellbeing and easy tasks.",
@@ -51,6 +107,62 @@ export async function generateDailyPlan(ctx: PlanContext): Promise<TaskInput[]> 
   const studyMinutes = Math.round(ctx.dailyStudyHours * 60);
   const minSession = Math.max(15, Math.round(studyMinutes / 10));
   const maxSession = Math.max(25, Math.round(studyMinutes / 5));
+
+  // ── Deadline urgency analysis ────────────────────────────────
+  const urgentDeadlines = computeUrgentDeadlines(ctx.deadlines, ctx.date);
+  const criticalDeadlines = urgentDeadlines.filter((d) => d.tier === "critical");
+  const highDeadlines = urgentDeadlines.filter((d) => d.tier === "high");
+  const elevatedDeadlines = urgentDeadlines.filter((d) => d.tier === "elevated");
+
+  let urgencyBlock = "";
+  if (urgentDeadlines.length > 0) {
+    urgencyBlock = `
+=== URGENT DEADLINE PRIORITIZATION — FOLLOW STRICTLY ===
+`;
+    for (const d of criticalDeadlines) {
+      const struggling = d.subject ? (ctx.subjectChapters[d.subject] ?? []) : [];
+      urgencyBlock += `
+⚡⚡⚡ CRITICAL — "${d.name}" is ${d.daysLeft === 0 ? "TODAY" : "TOMORROW"} (${d.daysLeft} day${d.daysLeft !== 1 ? "s" : ""} left)
+→ Dedicate AT LEAST 85% of all study slots to this subject.
+→ Allow only 1 break and 1 wellbeing task maximum.
+${struggling.length > 0 ? `→ Focus tasks specifically on these flagged struggle topics: ${struggling.join(", ")}.` : "→ Cover the most high-impact revision topics for this subject."}
+→ Use hard difficulty; tasks must be exam-focused (timed practice, worked examples, flash reviews).
+`;
+    }
+    for (const d of highDeadlines) {
+      const struggling = d.subject ? (ctx.subjectChapters[d.subject] ?? []) : [];
+      urgencyBlock += `
+⚡⚡ HIGH PRIORITY — "${d.name}" in ${d.daysLeft} day${d.daysLeft !== 1 ? "s" : ""}
+→ At least 50% of study tasks must target this subject.
+${struggling.length > 0 ? `→ Prioritize these struggle topics: ${struggling.join(", ")}.` : ""}
+`;
+    }
+    for (const d of elevatedDeadlines) {
+      urgencyBlock += `
+⚡ ELEVATED — "${d.name}" in ${d.daysLeft} days
+→ Include at least 1–2 focused study sessions for this subject today.
+`;
+    }
+    urgencyBlock += `=======================================================
+`;
+  }
+
+  // ── Subject priority ranking ─────────────────────────────────
+  const subjectPriority: string[] = [];
+  for (const d of urgentDeadlines) {
+    if (d.subject && !subjectPriority.includes(d.subject)) {
+      subjectPriority.push(d.subject);
+    }
+  }
+  // Add subjects below their grade target
+  for (const [subject, entries] of Object.entries(ctx.subjectMarks)) {
+    if (entries.length === 0) continue;
+    const avg = entries.reduce((s, e) => s + (e.mark / e.total) * 100, 0) / entries.length;
+    const goal = ctx.subjectGoals[subject];
+    if (goal && avg < goal && !subjectPriority.includes(subject)) {
+      subjectPriority.push(subject);
+    }
+  }
 
   const strugglingInfo = Object.entries(ctx.subjectChapters)
     .filter(([, chapters]) => chapters.length > 0)
@@ -70,17 +182,18 @@ export async function generateDailyPlan(ctx: PlanContext): Promise<TaskInput[]> 
     .join("\n");
 
   const prompt = `You are an expert student productivity coach. Generate a personalized daily study plan for ${ctx.name}.
-
+${urgencyBlock}
 Student Profile:
 - Academic level: ${ctx.level}
 - Subjects: ${ctx.subjects.join(", ")}
 - Goals: ${ctx.goals.join(", ")}
-- Upcoming deadlines: ${ctx.deadlines.length > 0 ? ctx.deadlines.join(", ") : "None"}
+- All deadlines: ${ctx.deadlines.length > 0 ? ctx.deadlines.join(" | ") : "None"}
 - Daily study hours: ${ctx.dailyStudyHours} (${studyMinutes} minutes total)
 - Today's date: ${ctx.date} (${ctx.dayOfWeek})
 - Today's mood: ${ctx.mood}
-${marksInfo ? `\nAcademic performance (use to prioritize weaker subjects):\n${marksInfo}` : ""}
-${strugglingInfo ? `\nStruggling chapters to prioritize:\n${strugglingInfo}` : ""}
+${subjectPriority.length > 0 ? `\nSubject priority ranking (highest first): ${subjectPriority.join(" > ")}` : ""}
+${marksInfo ? `\nAcademic performance:\n${marksInfo}` : ""}
+${strugglingInfo ? `\nStruggling chapters (include targeted tasks for these):\n${strugglingInfo}` : ""}
 
 Mood guidance: ${moodGuidance[ctx.mood] || moodGuidance.neutral}
 
@@ -93,7 +206,8 @@ Task duration guidelines based on ${ctx.dailyStudyHours}h study day:
 - Wellbeing tasks: 5-10 minutes
 - Total study time across all tasks should roughly equal ${studyMinutes} minutes
 
-${strugglingInfo ? "IMPORTANT: Include focused tasks for the struggling chapters listed above — use targeted practice, concept review, or worked examples for those specific topics." : ""}
+${urgentDeadlines.length > 0 ? "CRITICAL INSTRUCTION: The urgency block above overrides normal subject balancing. The deadline priorities MUST be respected exactly." : ""}
+${strugglingInfo && urgentDeadlines.length === 0 ? "IMPORTANT: Include focused tasks for the struggling chapters listed above — use targeted practice, concept review, or worked examples for those specific topics." : ""}
 
 Return ONLY a valid JSON array with no other text:
 [
@@ -103,7 +217,7 @@ Return ONLY a valid JSON array with no other text:
     "type": "study" | "break" | "wellbeing",
     "duration_minutes": number,
     "difficulty": "easy" | "medium" | "hard",
-    "description": "string (1-2 sentences, mention specific chapter/topic if targeting struggling areas)"
+    "description": "string (1-2 sentences, be specific about the chapter/topic being studied)"
   }
 ]`;
 

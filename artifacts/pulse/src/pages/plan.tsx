@@ -36,8 +36,41 @@ import {
   Pause,
   RotateCcw,
   Bell,
+  AlertTriangle,
+  Flame,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+/* ── Deadline urgency helpers ──────────────────────────────────── */
+function parseDeadline(s: string): { date: string; name: string } | null {
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})\s*[·•]\s*(.+)$/);
+  return m ? { date: m[1], name: m[2].trim() } : null;
+}
+
+function daysUntil(dateStr: string): number {
+  const target = new Date(dateStr + "T00:00:00");
+  const now = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00");
+  return Math.round((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+interface UrgentItem {
+  name: string;
+  daysLeft: number;
+  tier: "critical" | "high" | "elevated";
+}
+
+function getUrgentDeadlines(deadlines: string[]): UrgentItem[] {
+  return deadlines
+    .map(parseDeadline)
+    .filter(Boolean)
+    .map((d) => ({ name: d!.name, daysLeft: daysUntil(d!.date) }))
+    .filter((d) => d.daysLeft >= 0 && d.daysLeft <= 7)
+    .map((d) => ({
+      ...d,
+      tier: (d.daysLeft <= 1 ? "critical" : d.daysLeft <= 3 ? "high" : "elevated") as UrgentItem["tier"],
+    }))
+    .sort((a, b) => a.daysLeft - b.daysLeft);
+}
 
 const MOOD_LABELS: Record<string, { emoji: string; label: string; color: string }> = {
   tired: { emoji: "😴", label: "Tired", color: "bg-blue-500/15 text-blue-300 border-blue-500/20" },
@@ -229,12 +262,27 @@ export default function Plan() {
   const completionPct = activeTasks.length > 0 ? Math.round((completedCount / activeTasks.length) * 100) : 0;
   const allDone = activeTasks.length > 0 && completedCount === activeTasks.length;
 
+  const urgentDeadlines = useMemo(
+    () => getUrgentDeadlines(profile?.deadlines ?? []),
+    [profile?.deadlines]
+  );
+
+  const primaryUrgent = urgentDeadlines[0] ?? null;
+
   const examUrgency = useMemo(() => {
-    const count = profile?.deadlines?.length ?? 0;
-    if (count === 0) return "No upcoming deadlines yet. Keep a gentle, consistent pace.";
-    if (count >= 3) return "You have several deadlines coming up. Consider one more focused block if you have energy.";
-    return "You have a manageable load. A short extra session now could help.";
-  }, [profile?.deadlines]);
+    if (urgentDeadlines.length === 0) {
+      const count = profile?.deadlines?.length ?? 0;
+      if (count === 0) return "No upcoming deadlines yet. Keep a gentle, consistent pace.";
+      return "No exams this week. Maintain your study rhythm — consistency beats cramming.";
+    }
+    if (primaryUrgent?.tier === "critical") {
+      return `${primaryUrgent.name} is ${primaryUrgent.daysLeft === 0 ? "today" : "tomorrow"}. Today's plan has been fully optimised for it.`;
+    }
+    if (primaryUrgent?.tier === "high") {
+      return `${primaryUrgent.name} is in ${primaryUrgent.daysLeft} days. Over half your study time is allocated to it.`;
+    }
+    return `${primaryUrgent?.name} is in ${primaryUrgent?.daysLeft} days — it's been factored into today's plan.`;
+  }, [urgentDeadlines, primaryUrgent, profile?.deadlines]);
 
   const handleDone = async (id: number) => {
     try {
@@ -324,6 +372,68 @@ export default function Plan() {
         {/* Content */}
         <div className="flex-1 overflow-y-auto px-8 py-6">
           <div className="max-w-5xl mx-auto">
+
+            {/* Urgency banner */}
+            <AnimatePresence>
+              {urgentDeadlines.length > 0 && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8, height: 0 }}
+                  animate={{ opacity: 1, y: 0, height: "auto" }}
+                  exit={{ opacity: 0, y: -8, height: 0 }}
+                  transition={{ duration: 0.3 }}
+                  className="mb-5"
+                >
+                  <div
+                    className="rounded-xl px-4 py-3 flex items-start gap-3"
+                    style={
+                      primaryUrgent?.tier === "critical"
+                        ? { background: "rgba(239,68,68,0.10)", border: "1px solid rgba(239,68,68,0.30)" }
+                        : primaryUrgent?.tier === "high"
+                        ? { background: "rgba(245,166,35,0.10)", border: "1px solid rgba(245,166,35,0.30)" }
+                        : { background: "rgba(0,201,167,0.08)", border: "1px solid rgba(0,201,167,0.25)" }
+                    }
+                  >
+                    {primaryUrgent?.tier === "critical" ? (
+                      <Flame className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "#ef4444" }} />
+                    ) : primaryUrgent?.tier === "high" ? (
+                      <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "#f5a623" }} />
+                    ) : (
+                      <Zap className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "#00c9a7" }} />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {urgentDeadlines.map((d) => (
+                          <span
+                            key={d.name}
+                            className="text-sm font-semibold"
+                            style={{
+                              color: d.tier === "critical" ? "#ef4444"
+                                : d.tier === "high" ? "#f5a623"
+                                : "#00c9a7",
+                            }}
+                          >
+                            {d.tier === "critical" ? "⚡⚡⚡" : d.tier === "high" ? "⚡⚡" : "⚡"}
+                            {" "}{d.name}
+                            {" "}
+                            <span className="font-normal opacity-80">
+                              {d.daysLeft === 0 ? "— TODAY" : d.daysLeft === 1 ? "— TOMORROW" : `— in ${d.daysLeft} days`}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                      <p className="text-xs mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                        {primaryUrgent?.tier === "critical"
+                          ? "Plan fully optimised — all study slots dedicated to this exam."
+                          : primaryUrgent?.tier === "high"
+                          ? "Plan optimised — majority of study time allocated to this deadline."
+                          : "Plan updated — extra sessions included for upcoming deadline."}
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
             {profileLoading || tasksLoading ? (
               <div className="flex items-center justify-center py-32">
                 <div className="w-6 h-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
@@ -501,13 +611,56 @@ export default function Plan() {
                   {profile?.deadlines && profile.deadlines.length > 0 && (
                     <div className="rounded-lg border border-border bg-card p-4">
                       <p className="editorial-label mb-3">Upcoming Deadlines</p>
-                      <ul className="space-y-1.5">
-                        {profile.deadlines.map((d, i) => (
-                          <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                            <div className="w-1 h-1 rounded-full bg-primary mt-2 shrink-0" />
-                            {d}
+                      <ul className="space-y-2">
+                        {(() => {
+                          type DlItem = { raw: string; name: string; days: number | null; tier: string | null };
+                          const items: DlItem[] = profile.deadlines.map((d: string) => {
+                            const parsed = parseDeadline(d);
+                            const days = parsed ? daysUntil(parsed.date) : null;
+                            const tier = days === null ? null
+                              : days < 0 ? "past"
+                              : days <= 1 ? "critical"
+                              : days <= 3 ? "high"
+                              : days <= 7 ? "elevated"
+                              : "upcoming";
+                            return { raw: d, name: parsed?.name ?? d, days, tier };
+                          });
+                          return items
+                            .filter((item) => item.days === null || item.days >= 0)
+                            .sort((a, b) => (a.days ?? 999) - (b.days ?? 999))
+                            .map((item, i) => (
+                          <li key={i} className="flex items-start gap-2.5">
+                            <div
+                              className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0"
+                              style={{
+                                background: item.tier === "critical" ? "#ef4444"
+                                  : item.tier === "high" ? "#f5a623"
+                                  : item.tier === "elevated" ? "#00c9a7"
+                                  : "hsl(var(--muted-foreground))",
+                              }}
+                            />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm text-foreground leading-snug">{item.name}</p>
+                              {item.days !== null && (
+                                <p
+                                  className="text-[11px] font-medium mt-0.5"
+                                  style={{
+                                    color: item.tier === "critical" ? "#ef4444"
+                                      : item.tier === "high" ? "#f5a623"
+                                      : item.tier === "elevated" ? "#00c9a7"
+                                      : "hsl(var(--muted-foreground))",
+                                  }}
+                                >
+                                  {item.days === 0 ? "Today"
+                                    : item.days === 1 ? "Tomorrow"
+                                    : `In ${item.days} days`}
+                                  {item.tier === "critical" ? " · CRITICAL" : item.tier === "high" ? " · HIGH" : ""}
+                                </p>
+                              )}
+                            </div>
                           </li>
-                        ))}
+                        ));
+                        })()}
                       </ul>
                     </div>
                   )}
