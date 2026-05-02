@@ -23,11 +23,6 @@ interface QuizQ {
   explanation: string;
 }
 
-interface FocusTopic {
-  topic: string;
-  misses: number;
-}
-
 interface QuizAttempt {
   id: string;
   completedAt: number;
@@ -76,18 +71,14 @@ function shortAnswerScore(answer: string, correctAnswer: string) {
   return matched / correctKeywords.length >= 0.5;
 }
 
-function buildFocusTopics(questions: QuizQ[], answers: Record<number, string>) {
-  const counts = new Map<string, number>();
-  questions.forEach((question, index) => {
-    if (answers[index] === undefined) {
-      const key = normalizeText(question.question).split(" ").slice(0, 4).join(" ");
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-  });
-  return [...counts.entries()]
-    .map(([topic, misses]) => ({ topic, misses }))
-    .sort((a, b) => b.misses - a.misses)
-    .slice(0, 3);
+function buildWeakTopics(questions: QuizQ[], graded: Record<number, boolean>) {
+  return questions
+    .filter((_, i) => graded[i] === false)
+    .map((q) => ({
+      question: q.question,
+      correctAnswer: q.correctAnswer,
+      explanation: q.explanation,
+    }));
 }
 
 /* ── Quiz taking component ──────────────────────────────────────── */
@@ -111,7 +102,7 @@ function TakeQuiz({
   const q = questions[qIndex];
   const answered = answers[qIndex] !== undefined;
   const isCorrect = graded[qIndex];
-  const focusTopics = buildFocusTopics(questions, answers);
+  const weakTopics = done ? buildWeakTopics(questions, graded) : [];
 
   useEffect(() => {
     if (done && !saved) {
@@ -131,9 +122,12 @@ function TakeQuiz({
 
   const handleAnswer = (answer: string) => {
     if (answered) return;
-    const correct =
-      shortAnswerScore(answer, q.correctAnswer) ||
-      (q.type === "multiple_choice" && answer === q.correctAnswer);
+    let correct: boolean;
+    if (q.type === "short_answer") {
+      correct = shortAnswerScore(answer, q.correctAnswer);
+    } else {
+      correct = answer.toLowerCase().trim() === q.correctAnswer.toLowerCase().trim();
+    }
     setAnswers((a) => ({ ...a, [qIndex]: answer }));
     setGraded((g) => ({ ...g, [qIndex]: correct }));
   };
@@ -162,14 +156,24 @@ function TakeQuiz({
           <p className="text-muted-foreground">{correct} of {total} correct · {pct >= 80 ? "Excellent!" : pct >= 60 ? "Good effort!" : "Keep studying!"}</p>
         </div>
 
-        {focusTopics.length > 0 && (
-          <div className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Focus topics</p>
-            <div className="space-y-2">
-              {focusTopics.map((topic) => (
-                <div key={topic.topic} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="truncate">{topic.topic || "General topic"}</span>
-                  <span className="text-xs text-muted-foreground">{topic.misses} missed</span>
+        {weakTopics.length > 0 && (
+          <div
+            className="rounded-2xl border p-4"
+            style={{ background: "rgba(245,166,35,0.06)", borderColor: `${AMBER}35` }}
+          >
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-base">📌</span>
+              <p className="text-xs font-bold uppercase tracking-wider" style={{ color: AMBER }}>
+                Topics to focus on ({weakTopics.length} missed)
+              </p>
+            </div>
+            <div className="space-y-2.5">
+              {weakTopics.map((item, i) => (
+                <div key={i} className="space-y-0.5">
+                  <p className="text-xs font-medium leading-snug">{item.question}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Answer: <span style={{ color: TEAL }}>{item.correctAnswer}</span>
+                  </p>
                 </div>
               ))}
             </div>
