@@ -456,33 +456,57 @@ export async function generateFlashcards(
   notes: string | undefined,
   count: number
 ): Promise<GeneratedFlashcard[]> {
-  const notesSection = notes
-    ? `\nNotes/content to use:\n"""\n${notes.slice(0, 4000)}\n"""`
-    : "";
+  const hasNotes = !!notes?.trim();
+  const notesContent = notes?.slice(0, 10000) ?? "";
 
-  const prompt = `You are an expert at creating Anki-style flashcards following Wozniak's minimum information principle.
+  const prompt = hasNotes
+    ? `You are an expert flashcard maker. You will create ${count} flashcards STRICTLY from the student's notes below.
 
-Topic: ${topic}${notesSection}
+CRITICAL: Every single card front and back MUST come DIRECTLY from the notes. Do NOT use your general knowledge. If an answer is not in the notes, do not make the card. Every answer must be traceable word-for-word or concept-for-concept to the notes.
 
-Generate exactly ${count} high-quality flashcards. Use ONLY "basic" and "cloze" types.
+Topic: ${topic}
+
+STUDENT NOTES:
+"""
+${notesContent}
+"""
+
+CARD TYPES (use ONLY "basic" and "cloze" — no other types):
+- BASIC: "front" = a question whose answer is explicitly in the notes, "back" = the exact answer from the notes (keep it concise: 1–5 words or one short sentence)
+- CLOZE: take a key sentence from the notes, replace ONE key term with {{term}}, put ONLY that term in "back"
 
 RULES:
-1. ONE atomic fact per card — never cram two facts into one card
-2. Types: ~75% basic, ~25% cloze — NO "reversed" type
-3. BASIC type: "front" = a clear question, "back" = the short correct answer
-4. CLOZE type: "front" = a sentence with the key term replaced by {{answer}}, "back" = ONLY the answer word/phrase by itself
-5. Keep answers concise: 1–5 words for basic, 1–3 words for cloze
-6. Questions must be specific and unambiguous — avoid "What is...?" in favour of targeted questions
-7. Ensure every "back" is factually correct and directly answers its "front"
+1. One atomic fact per card — split complex ideas
+2. ~70% basic, ~30% cloze
+3. Never invent or paraphrase beyond what the notes say
+4. For CLOZE: "back" must be ONLY the blanked word/phrase, nothing else
+5. Spread cards evenly across all sections of the notes
 
-EXAMPLES:
-Basic: {{ "front": "What organelle produces ATP in eukaryotic cells?", "back": "Mitochondria", "type": "basic" }}
-Cloze: {{ "front": "The powerhouse of the cell is the {{mitochondria}}.", "back": "mitochondria", "type": "cloze" }}
-Basic: {{ "front": "What does the 'S' in SMART goals stand for?", "back": "Specific", "type": "basic" }}
-
-Return ONLY a valid JSON array, no markdown, no extra text:
+EXAMPLES (using made-up notes about photosynthesis):
 [
-  {{ "id": "card-1", "front": "...", "back": "...", "type": "basic", "tags": ["subtopic"] }},
+  {"id":"c1","front":"According to the notes, where do light reactions occur?","back":"Thylakoid","type":"basic","tags":["location"]},
+  {"id":"c2","front":"The {{Calvin cycle}} occurs in the stroma of the chloroplast.","back":"Calvin cycle","type":"cloze","tags":["location"]}
+]
+
+Return ONLY a valid JSON array — no markdown fences, no explanation:
+[
+  {"id":"card-1","front":"...","back":"...","type":"basic","tags":["subtopic"]},
+  ...
+]`
+    : `You are an expert flashcard maker. Create ${count} high-quality flashcards on the topic: "${topic}".
+
+CARD TYPES (use ONLY "basic" and "cloze" — no other types):
+- BASIC: "front" = a specific question, "back" = concise correct answer (1–5 words)
+- CLOZE: "front" = sentence with key term as {{term}}, "back" = ONLY that term
+
+RULES:
+1. One atomic fact per card — split complex ideas
+2. ~70% basic, ~30% cloze
+3. Factually accurate answers only
+
+Return ONLY a valid JSON array — no markdown fences, no explanation:
+[
+  {"id":"card-1","front":"...","back":"...","type":"basic","tags":["subtopic"]},
   ...
 ]`;
 
