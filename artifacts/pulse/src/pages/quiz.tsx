@@ -23,6 +23,11 @@ interface QuizQ {
   explanation: string;
 }
 
+interface FocusTopic {
+  topic: string;
+  misses: number;
+}
+
 interface QuizAttempt {
   id: string;
   completedAt: number;
@@ -49,6 +54,42 @@ function saveQuizzes(quizzes: SavedQuiz[]) {
   localStorage.setItem(QUIZZES_KEY, JSON.stringify(quizzes));
 }
 
+function normalizeText(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function toKeywords(value: string) {
+  return normalizeText(value)
+    .split(" ")
+    .filter((word) => word.length > 2 && !["the", "and", "for", "with", "that", "this", "from", "into", "are", "was", "were", "have", "has", "had", "you", "your", "but", "not", "can", "will", "all", "any", "use"].includes(word));
+}
+
+function shortAnswerScore(answer: string, correctAnswer: string) {
+  const answerKeywords = new Set(toKeywords(answer));
+  const correctKeywords = toKeywords(correctAnswer);
+  if (correctKeywords.length === 0) return normalizeText(answer) === normalizeText(correctAnswer);
+  const matched = correctKeywords.filter((keyword) => answerKeywords.has(keyword)).length;
+  return matched / correctKeywords.length >= 0.5;
+}
+
+function buildFocusTopics(questions: QuizQ[], answers: Record<number, string>) {
+  const counts = new Map<string, number>();
+  questions.forEach((question, index) => {
+    if (answers[index] === undefined) {
+      const key = normalizeText(question.question).split(" ").slice(0, 4).join(" ");
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  });
+  return [...counts.entries()]
+    .map(([topic, misses]) => ({ topic, misses }))
+    .sort((a, b) => b.misses - a.misses)
+    .slice(0, 3);
+}
+
 /* ── Quiz taking component ──────────────────────────────────────── */
 function TakeQuiz({
   quiz,
@@ -70,6 +111,7 @@ function TakeQuiz({
   const q = questions[qIndex];
   const answered = answers[qIndex] !== undefined;
   const isCorrect = graded[qIndex];
+  const focusTopics = buildFocusTopics(questions, answers);
 
   useEffect(() => {
     if (done && !saved) {
@@ -90,7 +132,7 @@ function TakeQuiz({
   const handleAnswer = (answer: string) => {
     if (answered) return;
     const correct =
-      answer.toLowerCase().trim() === q.correctAnswer.toLowerCase().trim() ||
+      shortAnswerScore(answer, q.correctAnswer) ||
       (q.type === "multiple_choice" && answer === q.correctAnswer);
     setAnswers((a) => ({ ...a, [qIndex]: answer }));
     setGraded((g) => ({ ...g, [qIndex]: correct }));
@@ -119,6 +161,20 @@ function TakeQuiz({
           </h3>
           <p className="text-muted-foreground">{correct} of {total} correct · {pct >= 80 ? "Excellent!" : pct >= 60 ? "Good effort!" : "Keep studying!"}</p>
         </div>
+
+        {focusTopics.length > 0 && (
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Focus topics</p>
+            <div className="space-y-2">
+              {focusTopics.map((topic) => (
+                <div key={topic.topic} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="truncate">{topic.topic || "General topic"}</span>
+                  <span className="text-xs text-muted-foreground">{topic.misses} missed</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="space-y-2">
           {questions.map((question, i) => (
