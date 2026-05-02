@@ -16,6 +16,7 @@ import {
 import { eq, and, gte, desc, sql } from "drizzle-orm";
 import { generateDailyPlan, generateSwapTask } from "../lib/ai";
 import { logger } from "../lib/logger";
+import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
@@ -27,29 +28,32 @@ function getDayOfWeek(): string {
   return new Date().toLocaleDateString("en-US", { weekday: "long" });
 }
 
-router.get("/tasks", async (req, res): Promise<void> => {
+router.get("/tasks", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const params = GetTasksQueryParams.safeParse(req.query);
   const date = (params.success && params.data.date) ? params.data.date : todayDate();
 
   const tasks = await db
     .select()
     .from(tasksTable)
-    .where(eq(tasksTable.date, date))
+    .where(and(eq(tasksTable.clerkUserId, userId), eq(tasksTable.date, date)))
     .orderBy(tasksTable.sortOrder, tasksTable.createdAt);
 
   res.json(tasks);
 });
 
-router.post("/tasks", async (req, res): Promise<void> => {
+router.post("/tasks", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const parsed = CreateTasksBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
 
-  await db.delete(tasksTable).where(eq(tasksTable.date, parsed.data.date));
+  await db.delete(tasksTable).where(and(eq(tasksTable.clerkUserId, userId), eq(tasksTable.date, parsed.data.date)));
 
   const rows = parsed.data.tasks.map((t, i) => ({
+    clerkUserId: userId,
     date: parsed.data.date,
     title: t.title,
     subject: t.subject,
@@ -67,7 +71,8 @@ router.post("/tasks", async (req, res): Promise<void> => {
   res.status(201).json(inserted);
 });
 
-router.patch("/tasks/:id/status", async (req, res): Promise<void> => {
+router.patch("/tasks/:id/status", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = UpdateTaskStatusParams.safeParse({ id: parseInt(rawId, 10) });
   if (!params.success) {
@@ -84,7 +89,7 @@ router.patch("/tasks/:id/status", async (req, res): Promise<void> => {
   const [task] = await db
     .update(tasksTable)
     .set({ status: parsed.data.status })
-    .where(eq(tasksTable.id, params.data.id))
+    .where(and(eq(tasksTable.id, params.data.id), eq(tasksTable.clerkUserId, userId)))
     .returning();
 
   if (!task) {
@@ -95,24 +100,24 @@ router.patch("/tasks/:id/status", async (req, res): Promise<void> => {
   res.json(task);
 });
 
-router.post("/plan/generate", async (req, res): Promise<void> => {
+router.post("/plan/generate", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const parsed = GeneratePlanBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
 
-  const [user] = await db.select().from(usersTable).limit(1);
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.clerkUserId, userId)).limit(1);
   if (!user) {
     res.status(404).json({ error: "No user profile found" });
     return;
   }
 
-  // If the day already has manually-edited tasks, do not overwrite them
   const existingTasks = await db
     .select()
     .from(tasksTable)
-    .where(eq(tasksTable.date, parsed.data.date));
+    .where(and(eq(tasksTable.clerkUserId, userId), eq(tasksTable.date, parsed.data.date)));
   const hasManualEdits = existingTasks.some((t) => t.manuallyEdited);
   if (hasManualEdits) {
     req.log.info("Skipping plan generation — day has manual edits");
@@ -127,7 +132,7 @@ router.post("/plan/generate", async (req, res): Promise<void> => {
   const recentTasks = await db
     .select()
     .from(tasksTable)
-    .where(gte(tasksTable.date, sinceStr))
+    .where(and(eq(tasksTable.clerkUserId, userId), gte(tasksTable.date, sinceStr)))
     .orderBy(desc(tasksTable.createdAt));
 
   const recentByDate: Record<string, { completed: number; total: number }> = {};
@@ -157,9 +162,10 @@ router.post("/plan/generate", async (req, res): Promise<void> => {
     focusSubjects: parsed.data.focusSubjects,
   });
 
-  await db.delete(tasksTable).where(eq(tasksTable.date, parsed.data.date));
+  await db.delete(tasksTable).where(and(eq(tasksTable.clerkUserId, userId), eq(tasksTable.date, parsed.data.date)));
 
   const rows = taskInputs.map((t, i) => ({
+    clerkUserId: userId,
     date: parsed.data.date,
     title: t.title,
     subject: t.subject,
@@ -177,7 +183,8 @@ router.post("/plan/generate", async (req, res): Promise<void> => {
   res.json(inserted);
 });
 
-router.post("/plan/swap-task", async (req, res): Promise<void> => {
+router.post("/plan/swap-task", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const parsed = SwapTaskBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -187,18 +194,18 @@ router.post("/plan/swap-task", async (req, res): Promise<void> => {
   const [originalTask] = await db
     .select()
     .from(tasksTable)
-    .where(eq(tasksTable.id, parsed.data.taskId));
+    .where(and(eq(tasksTable.id, parsed.data.taskId), eq(tasksTable.clerkUserId, userId)));
 
   if (!originalTask) {
     res.status(404).json({ error: "Task not found" });
     return;
   }
 
-  const [user] = await db.select().from(usersTable).limit(1);
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.clerkUserId, userId)).limit(1);
   const [todayMood] = await db
     .select()
     .from(moodLogsTable)
-    .where(eq(moodLogsTable.date, parsed.data.date))
+    .where(and(eq(moodLogsTable.clerkUserId, userId), eq(moodLogsTable.date, parsed.data.date)))
     .limit(1);
 
   await db.update(tasksTable).set({ status: "swapped", swapCount: originalTask.swapCount + 1 }).where(eq(tasksTable.id, parsed.data.taskId));
@@ -218,6 +225,7 @@ router.post("/plan/swap-task", async (req, res): Promise<void> => {
   );
 
   const [inserted] = await db.insert(tasksTable).values({
+    clerkUserId: userId,
     date: parsed.data.date,
     title: replacement.title,
     subject: replacement.subject,
@@ -232,8 +240,7 @@ router.post("/plan/swap-task", async (req, res): Promise<void> => {
   res.json(inserted);
 });
 
-// ── PATCH /tasks/reorder — must come before /tasks/:id to avoid conflict ──
-router.patch("/tasks/reorder", async (req, res): Promise<void> => {
+router.patch("/tasks/reorder", requireAuth, async (req, res): Promise<void> => {
   const parsed = ReorderTasksBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -250,8 +257,8 @@ router.patch("/tasks/reorder", async (req, res): Promise<void> => {
   res.json({ ok: true });
 });
 
-// ── POST /tasks/manual — add a manually created task ──
-router.post("/tasks/manual", async (req, res): Promise<void> => {
+router.post("/tasks/manual", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const parsed = AddManualTaskBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -261,13 +268,14 @@ router.post("/tasks/manual", async (req, res): Promise<void> => {
   const existingCount = await db
     .select({ count: sql<number>`count(*)` })
     .from(tasksTable)
-    .where(eq(tasksTable.date, parsed.data.date));
+    .where(and(eq(tasksTable.clerkUserId, userId), eq(tasksTable.date, parsed.data.date)));
 
   const sortOrder = Number(existingCount[0]?.count ?? 0);
 
   const [inserted] = await db
     .insert(tasksTable)
     .values({
+      clerkUserId: userId,
       date: parsed.data.date,
       title: parsed.data.title,
       subject: parsed.data.subject,
@@ -285,8 +293,8 @@ router.post("/tasks/manual", async (req, res): Promise<void> => {
   res.status(201).json(inserted);
 });
 
-// ── PATCH /tasks/:id — inline edit ──
-router.patch("/tasks/:id", async (req, res): Promise<void> => {
+router.patch("/tasks/:id", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = UpdateTaskParams.safeParse({ id: parseInt(rawId, 10) });
   if (!params.success) {
@@ -303,7 +311,7 @@ router.patch("/tasks/:id", async (req, res): Promise<void> => {
   const [task] = await db
     .update(tasksTable)
     .set({ ...parsed.data, manuallyEdited: true })
-    .where(eq(tasksTable.id, params.data.id))
+    .where(and(eq(tasksTable.id, params.data.id), eq(tasksTable.clerkUserId, userId)))
     .returning();
 
   if (!task) {
@@ -314,8 +322,8 @@ router.patch("/tasks/:id", async (req, res): Promise<void> => {
   res.json(task);
 });
 
-// ── DELETE /tasks/:id ──
-router.delete("/tasks/:id", async (req, res): Promise<void> => {
+router.delete("/tasks/:id", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const params = DeleteTaskParams.safeParse({ id: parseInt(rawId, 10) });
   if (!params.success) {
@@ -325,7 +333,7 @@ router.delete("/tasks/:id", async (req, res): Promise<void> => {
 
   const [deleted] = await db
     .delete(tasksTable)
-    .where(eq(tasksTable.id, params.data.id))
+    .where(and(eq(tasksTable.id, params.data.id), eq(tasksTable.clerkUserId, userId)))
     .returning();
 
   if (!deleted) {
@@ -333,11 +341,10 @@ router.delete("/tasks/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  // Mark remaining tasks for this date as manually edited so AI won't overwrite
   await db
     .update(tasksTable)
     .set({ manuallyEdited: true })
-    .where(and(eq(tasksTable.date, deleted.date), eq(tasksTable.manuallyEdited, false)));
+    .where(and(eq(tasksTable.clerkUserId, userId), eq(tasksTable.date, deleted.date), eq(tasksTable.manuallyEdited, false)));
 
   res.json({ ok: true });
 });

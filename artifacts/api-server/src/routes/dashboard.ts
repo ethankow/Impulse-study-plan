@@ -3,6 +3,7 @@ import { db, usersTable, moodLogsTable, tasksTable, habitLogsTable, habitsTable 
 import { eq, gte, and, desc } from "drizzle-orm";
 import { generateInsight } from "../lib/ai";
 import { logger } from "../lib/logger";
+import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
@@ -10,7 +11,8 @@ function todayDate(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-router.get("/dashboard/summary", async (_req, res): Promise<void> => {
+router.get("/dashboard/summary", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const today = todayDate();
 
   const since30 = new Date();
@@ -20,13 +22,13 @@ router.get("/dashboard/summary", async (_req, res): Promise<void> => {
   const moodLogs = await db
     .select()
     .from(moodLogsTable)
-    .where(gte(moodLogsTable.date, since30Str))
+    .where(and(eq(moodLogsTable.clerkUserId, userId), gte(moodLogsTable.date, since30Str)))
     .orderBy(moodLogsTable.date);
 
   const allTasks30 = await db
     .select()
     .from(tasksTable)
-    .where(gte(tasksTable.date, since30Str))
+    .where(and(eq(tasksTable.clerkUserId, userId), gte(tasksTable.date, since30Str)))
     .orderBy(tasksTable.date);
 
   const todayTasks = allTasks30.filter((t) => t.date === today);
@@ -58,11 +60,11 @@ router.get("/dashboard/summary", async (_req, res): Promise<void> => {
     }
   }
 
-  const habits = await db.select().from(habitsTable);
+  const habits = await db.select().from(habitsTable).where(eq(habitsTable.clerkUserId, userId));
   const habitLogs30 = await db
     .select()
     .from(habitLogsTable)
-    .where(gte(habitLogsTable.completedDate, since30Str));
+    .where(and(eq(habitLogsTable.clerkUserId, userId), gte(habitLogsTable.completedDate, since30Str)));
 
   let habitCompletionRate = 0;
   if (habits.length > 0) {
@@ -81,8 +83,9 @@ router.get("/dashboard/summary", async (_req, res): Promise<void> => {
   });
 });
 
-router.get("/dashboard/insight", async (_req, res): Promise<void> => {
-  const [user] = await db.select().from(usersTable).limit(1);
+router.get("/dashboard/insight", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.clerkUserId, userId)).limit(1);
 
   const since30 = new Date();
   since30.setDate(since30.getDate() - 30);
@@ -91,13 +94,13 @@ router.get("/dashboard/insight", async (_req, res): Promise<void> => {
   const moodHistory = await db
     .select()
     .from(moodLogsTable)
-    .where(gte(moodLogsTable.date, since30Str))
+    .where(and(eq(moodLogsTable.clerkUserId, userId), gte(moodLogsTable.date, since30Str)))
     .orderBy(moodLogsTable.date);
 
   const allTasks = await db
     .select()
     .from(tasksTable)
-    .where(gte(tasksTable.date, since30Str))
+    .where(and(eq(tasksTable.clerkUserId, userId), gte(tasksTable.date, since30Str)))
     .orderBy(tasksTable.date);
 
   const today = todayDate();

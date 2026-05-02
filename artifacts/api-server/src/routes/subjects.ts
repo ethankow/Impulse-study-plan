@@ -1,10 +1,12 @@
 import { Router, type IRouter } from "express";
 import { db, tasksTable } from "@workspace/db";
-import { gte } from "drizzle-orm";
+import { gte, and, eq } from "drizzle-orm";
+import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
-router.get("/subjects/stats", async (_req, res): Promise<void> => {
+router.get("/subjects/stats", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const since = new Date();
   since.setDate(since.getDate() - 30);
   const sinceStr = since.toISOString().slice(0, 10);
@@ -12,7 +14,7 @@ router.get("/subjects/stats", async (_req, res): Promise<void> => {
   const tasks = await db
     .select()
     .from(tasksTable)
-    .where(gte(tasksTable.date, sinceStr));
+    .where(and(eq(tasksTable.clerkUserId, userId), gte(tasksTable.date, sinceStr)));
 
   const statsMap: Record<string, { totalTasks: number; completedTasks: number; minutesStudied: number }> = {};
 

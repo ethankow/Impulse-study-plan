@@ -73,7 +73,7 @@ export default function Onboarding() {
         data: { name, level: `${educationSystem} · ${level}`, subjects, goals, deadlines, dailyStudyHours },
       });
       toast({ title: `Welcome to Pulse, ${name}! 🎉` });
-      setLocation("/");
+      setLocation("/home");
     } catch (err: any) {
       const msg = err?.response?.data?.error || "Failed to create profile";
       toast({ title: msg, variant: "destructive" });

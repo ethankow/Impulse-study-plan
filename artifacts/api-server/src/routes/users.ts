@@ -4,11 +4,14 @@ import {
   CreateProfileBody,
   UpdateProfileBody,
 } from "@workspace/api-zod";
+import { eq } from "drizzle-orm";
+import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
-router.get("/users/profile", async (_req, res): Promise<void> => {
-  const [user] = await db.select().from(usersTable).limit(1);
+router.get("/users/profile", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.clerkUserId, userId)).limit(1);
   if (!user) {
     res.status(404).json({ error: "No profile found" });
     return;
@@ -16,20 +19,22 @@ router.get("/users/profile", async (_req, res): Promise<void> => {
   res.json(user);
 });
 
-router.post("/users/profile", async (req, res): Promise<void> => {
+router.post("/users/profile", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const parsed = CreateProfileBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
 
-  const existing = await db.select().from(usersTable).limit(1);
+  const existing = await db.select().from(usersTable).where(eq(usersTable.clerkUserId, userId)).limit(1);
   if (existing.length > 0) {
     res.status(400).json({ error: "Profile already exists" });
     return;
   }
 
   const [user] = await db.insert(usersTable).values({
+    clerkUserId: userId,
     name: parsed.data.name,
     level: parsed.data.level,
     subjects: parsed.data.subjects,
@@ -42,14 +47,15 @@ router.post("/users/profile", async (req, res): Promise<void> => {
   res.status(201).json(user);
 });
 
-router.patch("/users/profile", async (req, res): Promise<void> => {
+router.patch("/users/profile", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const parsed = UpdateProfileBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
 
-  const [existing] = await db.select().from(usersTable).limit(1);
+  const [existing] = await db.select().from(usersTable).where(eq(usersTable.clerkUserId, userId)).limit(1);
   if (!existing) {
     res.status(404).json({ error: "No profile found" });
     return;
@@ -67,8 +73,7 @@ router.patch("/users/profile", async (req, res): Promise<void> => {
   if (parsed.data.subjectGoals !== undefined) updateData.subjectGoals = parsed.data.subjectGoals;
   if (parsed.data.preferredModel !== undefined) updateData.preferredModel = parsed.data.preferredModel;
 
-  const { eq } = await import("drizzle-orm");
-  const [user] = await db.update(usersTable).set(updateData).where(eq(usersTable.id, existing.id)).returning();
+  const [user] = await db.update(usersTable).set(updateData).where(eq(usersTable.clerkUserId, userId)).returning();
 
   res.json(user);
 });

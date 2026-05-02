@@ -796,7 +796,7 @@ export default function Plan() {
   };
 
   const handleRegenerate = async () => {
-    if (!todayMood) { setLocation("/?force=1"); return; }
+    if (!todayMood) { setLocation("/home?force=1"); return; }
     setIsRegenerating(true);
     try {
       await generatePlan.mutateAsync({ data: { mood: todayMood.mood as any, date: today } });
@@ -926,7 +926,7 @@ export default function Plan() {
                 {isRegenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <RefreshCw className="w-3.5 h-3.5 mr-1.5" />}
                 Regenerate
               </Button>
-              <Button size="sm" className="rounded-md text-xs h-8" onClick={() => setLocation("/?force=1")}>
+              <Button size="sm" className="rounded-md text-xs h-8" onClick={() => setLocation("/home?force=1")}>
                 <CalendarDays className="w-3.5 h-3.5 mr-1.5" />
                 New check-in
               </Button>
@@ -1017,7 +1017,7 @@ export default function Plan() {
                   <Zap className="w-6 h-6 text-muted-foreground" />
                 </div>
                 <p className="text-muted-foreground">No plan yet — log your mood to get started.</p>
-                <Button size="sm" variant="outline" onClick={() => setLocation("/")} className="rounded-md">Check in now</Button>
+                <Button size="sm" variant="outline" onClick={() => setLocation("/home")} className="rounded-md">Check in now</Button>
               </div>
             ) : (
               <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
@@ -1192,7 +1192,7 @@ export default function Plan() {
                       <div className="text-2xl">🎉</div>
                       <p className="font-medium text-[hsl(156_18%_70%)] text-sm">All tasks complete!</p>
                       <p className="text-xs text-muted-foreground">Great work today.</p>
-                      <Button size="sm" className="w-full rounded-md text-xs h-7" onClick={() => setLocation("/?force=1")}>
+                      <Button size="sm" className="w-full rounded-md text-xs h-7" onClick={() => setLocation("/home?force=1")}>
                         Log end-of-day mood
                       </Button>
                     </motion.div>

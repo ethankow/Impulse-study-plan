@@ -10,12 +10,14 @@ import { z } from "zod/v4";
 
 export const habitsTable = pgTable("habits", {
   id: serial("id").primaryKey(),
+  clerkUserId: text("clerk_user_id"),
   name: text("name").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const habitLogsTable = pgTable("habit_logs", {
   id: serial("id").primaryKey(),
+  clerkUserId: text("clerk_user_id"),
   habitId: integer("habit_id").notNull(),
   habitName: text("habit_name").notNull(),
   completedDate: text("completed_date").notNull(),

@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
 import { db, moodLogsTable } from "@workspace/db";
 import { LogMoodBody, GetMoodLogsQueryParams } from "@workspace/api-zod";
-import { desc, gte, eq } from "drizzle-orm";
+import { desc, gte, eq, and } from "drizzle-orm";
+import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
@@ -9,12 +10,13 @@ function todayDate(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-router.get("/moods/today", async (_req, res): Promise<void> => {
+router.get("/moods/today", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const today = todayDate();
   const [log] = await db
     .select()
     .from(moodLogsTable)
-    .where(eq(moodLogsTable.date, today))
+    .where(and(eq(moodLogsTable.clerkUserId, userId), eq(moodLogsTable.date, today)))
     .limit(1);
 
   if (!log) {
@@ -25,7 +27,8 @@ router.get("/moods/today", async (_req, res): Promise<void> => {
   res.json(log);
 });
 
-router.get("/moods", async (req, res): Promise<void> => {
+router.get("/moods", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const params = GetMoodLogsQueryParams.safeParse(req.query);
   const days = params.success ? (params.data.days ?? 30) : 30;
 
@@ -36,13 +39,14 @@ router.get("/moods", async (req, res): Promise<void> => {
   const logs = await db
     .select()
     .from(moodLogsTable)
-    .where(gte(moodLogsTable.date, sinceStr))
+    .where(and(eq(moodLogsTable.clerkUserId, userId), gte(moodLogsTable.date, sinceStr)))
     .orderBy(desc(moodLogsTable.createdAt));
 
   res.json(logs);
 });
 
-router.post("/moods", async (req, res): Promise<void> => {
+router.post("/moods", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
   const parsed = LogMoodBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -54,7 +58,7 @@ router.post("/moods", async (req, res): Promise<void> => {
   const existing = await db
     .select()
     .from(moodLogsTable)
-    .where(eq(moodLogsTable.date, today))
+    .where(and(eq(moodLogsTable.clerkUserId, userId), eq(moodLogsTable.date, today)))
     .limit(1);
 
   if (existing.length > 0) {
@@ -69,7 +73,7 @@ router.post("/moods", async (req, res): Promise<void> => {
 
   const [log] = await db
     .insert(moodLogsTable)
-    .values({ mood: parsed.data.mood, date: today })
+    .values({ clerkUserId: userId, mood: parsed.data.mood, date: today })
     .returning();
 
   res.status(201).json(log);

@@ -9,6 +9,7 @@ import { z } from "zod/v4";
 
 export const moodLogsTable = pgTable("mood_logs", {
   id: serial("id").primaryKey(),
+  clerkUserId: text("clerk_user_id"),
   mood: text("mood").notNull(),
   date: text("date").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

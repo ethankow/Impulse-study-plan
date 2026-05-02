@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { CalendarDays, MessageSquare, BarChart2, Zap, Settings, BookOpen, Calendar, Sun, Moon, Trophy, ClipboardList, CheckCircle2 } from "lucide-react";
+import { CalendarDays, MessageSquare, BarChart2, Zap, Settings, BookOpen, Calendar, Sun, Moon, Trophy, ClipboardList, CheckCircle2, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
+import { useClerk, useUser } from "@clerk/react";
 import { SettingsPanel } from "@/components/settings-panel";
 
 const NAV_ITEMS = [
@@ -15,11 +16,19 @@ const NAV_ITEMS = [
   { href: "/progress", icon: BarChart2, label: "Progress" },
 ];
 
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
 export function SidebarNav() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const { theme, setTheme } = useTheme();
   const isDark = theme === "dark";
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const { signOut } = useClerk();
+  const { user } = useUser();
+
+  const handleSignOut = async () => {
+    await signOut({ redirectUrl: `${window.location.origin}${basePath}/` });
+  };
 
   return (
     <>
@@ -48,6 +57,30 @@ export function SidebarNav() {
             Student Companion
           </p>
         </div>
+
+        {/* User pill */}
+        {user && (
+          <div className="px-3 pb-2">
+            <div
+              className="flex items-center gap-2 px-3 py-1.5 rounded-md"
+              style={{ background: "rgba(0,201,167,0.06)", border: "1px solid rgba(0,201,167,0.15)" }}
+            >
+              {user.imageUrl ? (
+                <img src={user.imageUrl} alt="" className="w-5 h-5 rounded-full object-cover" />
+              ) : (
+                <div
+                  className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold"
+                  style={{ background: "rgba(0,201,167,0.25)", color: "#00c9a7" }}
+                >
+                  {(user.firstName?.[0] ?? user.emailAddresses?.[0]?.emailAddress?.[0] ?? "?").toUpperCase()}
+                </div>
+              )}
+              <span className="text-[11px] font-medium truncate flex-1" style={{ color: "hsl(var(--foreground))" }}>
+                {user.firstName ?? user.emailAddresses?.[0]?.emailAddress?.split("@")[0] ?? "You"}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Light/dark toggle */}
         <div className="px-3 pb-3">
@@ -121,11 +154,11 @@ export function SidebarNav() {
           })}
         </nav>
 
-        {/* Bottom: gear icon + footer */}
+        {/* Bottom: check-in, settings, sign-out */}
         <div className="px-3 pb-5 pt-3" style={{ borderTop: "1px solid hsl(var(--sidebar-border))" }}>
           <button
-            onClick={() => setSettingsOpen(true)}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium cursor-pointer mb-2"
+            onClick={() => setLocation("/home")}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium cursor-pointer mb-1"
             style={{
               color: "hsl(var(--muted-foreground))",
               transition: "color 150ms ease, background 150ms ease",
@@ -144,7 +177,7 @@ export function SidebarNav() {
           </button>
           <button
             onClick={() => setSettingsOpen(true)}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium cursor-pointer mb-1"
             style={{
               color: "hsl(var(--muted-foreground))",
               transition: "color 150ms ease, background 150ms ease",
@@ -160,6 +193,25 @@ export function SidebarNav() {
           >
             <Settings className="w-3.5 h-3.5 shrink-0" />
             <span>Settings</span>
+          </button>
+          <button
+            onClick={handleSignOut}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium cursor-pointer"
+            style={{
+              color: "hsl(var(--muted-foreground))",
+              transition: "color 150ms ease, background 150ms ease",
+            }}
+            onMouseEnter={(e) => {
+              (e.currentTarget as HTMLButtonElement).style.color = "#ef4444";
+              (e.currentTarget as HTMLButtonElement).style.background = "rgba(239,68,68,0.08)";
+            }}
+            onMouseLeave={(e) => {
+              (e.currentTarget as HTMLButtonElement).style.color = "hsl(var(--muted-foreground))";
+              (e.currentTarget as HTMLButtonElement).style.background = "transparent";
+            }}
+          >
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
+            <span>Sign out</span>
           </button>
           <p className="text-[10px] text-center tracking-widest uppercase opacity-30 mt-3" style={{ color: "hsl(var(--muted-foreground))" }}>
             impulse · 2026

@@ -9,6 +9,7 @@ import { z } from "zod/v4";
 
 export const calendarEventsTable = pgTable("calendar_events", {
   id: serial("id").primaryKey(),
+  clerkUserId: text("clerk_user_id"),
   date: text("date").notNull(),
   title: text("title").notNull(),
   subject: text("subject"),
