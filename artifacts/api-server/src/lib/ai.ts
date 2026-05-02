@@ -464,18 +464,25 @@ export async function generateFlashcards(
 
 Topic: ${topic}${notesSection}
 
-Generate exactly ${count} high-quality flashcards. Rules:
-- ONE atomic fact per card — split complex ideas into multiple cards
-- Use a mix of types: basic Q→A (~60%), reversed (~20%), cloze (~20%)
-- For cloze, format the front as: "The {{blank}} does X" where blank is the answer
-- Keep questions specific and unambiguous
-- Keep answers short (1–3 words or one concise sentence)
-- Mix Bloom's levels: ~40% recall, ~30% understand, ~30% apply/analyze
-- Add relevant tags (subtopics)
+Generate exactly ${count} high-quality flashcards. Use ONLY "basic" and "cloze" types.
 
-Return ONLY a valid JSON array, no markdown, no explanation:
+RULES:
+1. ONE atomic fact per card — never cram two facts into one card
+2. Types: ~75% basic, ~25% cloze — NO "reversed" type
+3. BASIC type: "front" = a clear question, "back" = the short correct answer
+4. CLOZE type: "front" = a sentence with the key term replaced by {{answer}}, "back" = ONLY the answer word/phrase by itself
+5. Keep answers concise: 1–5 words for basic, 1–3 words for cloze
+6. Questions must be specific and unambiguous — avoid "What is...?" in favour of targeted questions
+7. Ensure every "back" is factually correct and directly answers its "front"
+
+EXAMPLES:
+Basic: {{ "front": "What organelle produces ATP in eukaryotic cells?", "back": "Mitochondria", "type": "basic" }}
+Cloze: {{ "front": "The powerhouse of the cell is the {{mitochondria}}.", "back": "mitochondria", "type": "cloze" }}
+Basic: {{ "front": "What does the 'S' in SMART goals stand for?", "back": "Specific", "type": "basic" }}
+
+Return ONLY a valid JSON array, no markdown, no extra text:
 [
-  { "id": "uuid-1", "front": "question", "back": "answer", "type": "basic", "tags": ["subtopic"] },
+  {{ "id": "card-1", "front": "...", "back": "...", "type": "basic", "tags": ["subtopic"] }},
   ...
 ]`;
 

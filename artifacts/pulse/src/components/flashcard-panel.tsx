@@ -342,8 +342,8 @@ function ReviewPhase({
     );
   }
 
-  const displayFront = currentCard.type === "reversed" ? currentCard.back : currentCard.front;
-  const displayBack = currentCard.type === "reversed" ? currentCard.front : currentCard.back;
+  const displayFront = currentCard.front;
+  const displayBack = currentCard.back;
   const isCloze = currentCard.type === "cloze";
 
   return (
@@ -392,16 +392,13 @@ function ReviewPhase({
               ) : (
                 <p className="text-base leading-relaxed">{displayFront}</p>
               )}
-              {currentCard.type === "reversed" && (
-                <p className="text-[10px] text-muted-foreground mt-3">↩ Reversed card</p>
-              )}
             </div>
             <p className="absolute bottom-4 text-[11px] text-muted-foreground/50">Click to reveal · Space</p>
           </div>
 
           {/* Back */}
           <div
-            className="absolute inset-0 rounded-2xl border p-6 flex flex-col items-center justify-center"
+            className="absolute inset-0 rounded-2xl border p-6 flex flex-col items-center justify-center gap-3"
             style={{
               background: "hsl(var(--card))",
               border: `1px solid rgba(0,201,167,0.3)`,
@@ -410,13 +407,14 @@ function ReviewPhase({
               boxShadow: "0 0 24px rgba(0,201,167,0.1)",
             }}
           >
-            <div className="text-center">
-              {isCloze ? (
-                <p className="text-base leading-relaxed">{renderCloze(displayFront, true)}</p>
-              ) : (
-                <p className="text-lg font-bold" style={{ color: TEAL }}>{displayBack}</p>
-              )}
-            </div>
+            {isCloze ? (
+              <>
+                <p className="text-2xl font-bold text-center" style={{ color: TEAL }}>{displayBack}</p>
+                <p className="text-sm text-muted-foreground text-center leading-relaxed">{renderCloze(displayFront, true)}</p>
+              </>
+            ) : (
+              <p className="text-xl font-bold text-center" style={{ color: TEAL }}>{displayBack}</p>
+            )}
           </div>
         </motion.div>
       </div>
