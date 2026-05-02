@@ -282,40 +282,13 @@ export const ToggleHabitResponse = zod.object({
 });
 
 /**
- * @summary Generate flashcards from a topic or notes
+ * @summary Generate quiz questions from a topic and notes
  */
-export const generateFlashcardsBodyCountDefault = 15;
-
-export const GenerateFlashcardsBody = zod.object({
-  topic: zod.string(),
-  notes: zod.string().optional(),
-  count: zod.number().default(generateFlashcardsBodyCountDefault),
-});
-
-export const GenerateFlashcardsResponseItem = zod.object({
-  id: zod.string(),
-  front: zod.string(),
-  back: zod.string(),
-  type: zod.enum(["basic", "cloze", "reversed"]),
-  tags: zod.array(zod.string()),
-});
-export const GenerateFlashcardsResponse = zod.array(
-  GenerateFlashcardsResponseItem,
-);
-
-/**
- * @summary Generate quiz questions from flashcard content
- */
-export const generateQuizBodyCountDefault = 5;
+export const generateQuizBodyCountDefault = 10;
 
 export const GenerateQuizBody = zod.object({
   topic: zod.string(),
-  cards: zod.array(
-    zod.object({
-      front: zod.string(),
-      back: zod.string(),
-    }),
-  ),
+  notes: zod.string().optional(),
   count: zod.number().default(generateQuizBodyCountDefault),
 });
 

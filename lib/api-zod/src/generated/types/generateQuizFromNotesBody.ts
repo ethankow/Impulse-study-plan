@@ -6,7 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type GenerateQuizBodyCardsItem = {
-  front: string;
-  back: string;
-};
+export interface GenerateQuizFromNotesBody {
+  topic: string;
+  notes?: string;
+  count?: number;
+}

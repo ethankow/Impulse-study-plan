@@ -15,6 +15,7 @@ import Settings from "@/pages/settings";
 import Calendar from "@/pages/calendar";
 import Subjects from "@/pages/subjects";
 import Rank from "@/pages/rank";
+import Quiz from "@/pages/quiz";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -37,6 +38,7 @@ function Router() {
       <Route path="/settings" component={Settings} />
       <Route path="/calendar" component={Calendar} />
       <Route path="/subjects" component={Subjects} />
+      <Route path="/quiz" component={Quiz} />
       <Route path="/rank" component={Rank} />
       <Route component={NotFound} />
     </Switch>

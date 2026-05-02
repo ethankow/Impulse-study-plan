@@ -14,9 +14,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Send, Trash2, Bot, Loader2, ChevronDown, BookOpen } from "lucide-react";
+import { Send, Trash2, Bot, Loader2, ChevronDown } from "lucide-react";
 import { format } from "date-fns";
-import { FlashcardPanel } from "@/components/flashcard-panel";
 
 /* ── Model definitions ─────────────────────────────────────────────────── */
 type ModelId = "claude" | "chatgpt" | "gemini";
@@ -61,8 +60,6 @@ const CAPABILITIES = [
   { icon: "✏️", label: "Grade My Assignment", prompt: "Please grade my assignment and give a score out of 100, 3 strengths, and 3 specific improvements:\n\n" },
   { icon: "📝", label: "Summarize My Notes", prompt: "Please summarize and organize my notes into key points:\n\n" },
 ];
-
-const FLASHCARD_CHIP = { icon: "🃏", label: "Flashcard Generator" };
 
 /* ── Mind map SVG renderer ─────────────────────────────────────────────── */
 interface MindMapNode {
@@ -306,7 +303,6 @@ export default function Coach() {
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [model, setModel] = useState<ModelId>("claude");
-  const [showFlashcards, setShowFlashcards] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -390,16 +386,6 @@ export default function Coach() {
 
   const currentModelMeta = MODELS.find((m) => m.id === model) ?? MODELS[0];
 
-  if (showFlashcards) {
-    return (
-      <Layout>
-        <div className="flex-1 flex flex-col h-screen overflow-hidden">
-          <FlashcardPanel onBack={() => setShowFlashcards(false)} />
-        </div>
-      </Layout>
-    );
-  }
-
   return (
     <Layout>
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
@@ -473,22 +459,6 @@ export default function Coach() {
                       <span className="leading-snug">{cap.label}</span>
                     </button>
                   ))}
-                  <button
-                    onClick={() => setShowFlashcards(true)}
-                    className="flex items-start gap-3 px-4 py-3 rounded-xl border text-sm transition-all sm:col-span-2"
-                    style={{
-                      background: "rgba(0,201,167,0.06)",
-                      borderColor: "rgba(0,201,167,0.35)",
-                      color: "#00c9a7",
-                      boxShadow: "0 0 16px rgba(0,201,167,0.12)",
-                    }}
-                  >
-                    <BookOpen className="w-4 h-4 shrink-0 mt-0.5" />
-                    <div className="text-left">
-                      <span className="font-semibold leading-snug block">{FLASHCARD_CHIP.label}</span>
-                      <span className="text-xs opacity-70">SM-2 spaced repetition · quiz mode · leech detection</span>
-                    </div>
-                  </button>
                 </div>
               </motion.div>
             ) : (
@@ -577,19 +547,6 @@ export default function Coach() {
                   <span>{cap.label}</span>
                 </button>
               ))}
-              <button
-                onClick={() => setShowFlashcards(true)}
-                className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap"
-                style={{
-                  background: "rgba(0,201,167,0.1)",
-                  border: "1px solid rgba(0,201,167,0.4)",
-                  color: "#00c9a7",
-                  boxShadow: "0 0 10px rgba(0,201,167,0.15)",
-                }}
-              >
-                <BookOpen className="w-3 h-3" />
-                <span>{FLASHCARD_CHIP.icon} {FLASHCARD_CHIP.label}</span>
-              </button>
             </div>
             {/* Text input + send */}
             <div className="flex gap-3 items-end">

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { CalendarDays, MessageSquare, BarChart2, CheckSquare, Zap, Settings, BookOpen, Calendar, Sun, Moon, Trophy } from "lucide-react";
+import { CalendarDays, MessageSquare, BarChart2, Zap, Settings, BookOpen, Calendar, Sun, Moon, Trophy, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
 import { SettingsPanel } from "@/components/settings-panel";
@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { href: "/plan", icon: CalendarDays, label: "Study Plan" },
   { href: "/calendar", icon: Calendar, label: "Calendar" },
   { href: "/subjects", icon: BookOpen, label: "Subjects" },
+  { href: "/quiz", icon: ClipboardList, label: "Quiz" },
   { href: "/coach", icon: MessageSquare, label: "AI Coach" },
   { href: "/rank", icon: Trophy, label: "Rank" },
   { href: "/progress", icon: BarChart2, label: "Progress" },

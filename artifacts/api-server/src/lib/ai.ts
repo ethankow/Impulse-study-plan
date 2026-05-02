@@ -532,30 +532,51 @@ Return ONLY a valid JSON array — no markdown fences, no explanation:
   }
 }
 
-export async function generateQuizQuestions(
+export async function generateQuizFromNotes(
   topic: string,
-  cards: Array<{ front: string; back: string }>,
+  notes: string | undefined,
   count: number
 ): Promise<QuizQuestion[]> {
-  const cardSummary = cards.slice(0, 30).map((c) => `Q: ${c.front}\nA: ${c.back}`).join("\n\n");
+  const hasNotes = !!notes?.trim();
+  const notesContent = notes?.slice(0, 10000) ?? "";
 
-  const prompt = `You are an expert quiz writer. Create ${count} quiz questions based on these flashcards about "${topic}".
+  const prompt = hasNotes
+    ? `You are an expert quiz writer. Create exactly ${count} quiz questions STRICTLY based on the student's notes below about "${topic}".
 
-Flashcards:
-${cardSummary}
+CRITICAL: Every question and correct answer MUST come directly from the notes. Do NOT use general knowledge.
 
-Rules:
+STUDENT NOTES:
+"""
+${notesContent}
+"""
+
+RULES:
 - Mix question types: multiple_choice (~50%), short_answer (~30%), true_false (~20%)
-- For multiple_choice: provide exactly 4 options array, one is correct
+- For multiple_choice: provide exactly 4 options, one is correct
 - Difficulty progression: start easy (recall), ramp to application/analysis
-- Explain what was right/wrong in each explanation
+- Correct answers must be traceable word-for-word to the notes
+- Make wrong options plausible but clearly distinguishable from the notes content
+- Explain what the notes say about each answer in the explanation field
+
+Return ONLY a valid JSON array, no markdown:
+[
+  {"id":"q-1","question":"...","type":"multiple_choice","options":["A","B","C","D"],"correctAnswer":"A","explanation":"..."},
+  {"id":"q-2","question":"...","type":"short_answer","correctAnswer":"...","explanation":"..."},
+  {"id":"q-3","question":"...","type":"true_false","options":["True","False"],"correctAnswer":"True","explanation":"..."}
+]`
+    : `You are an expert quiz writer. Create exactly ${count} quiz questions on the topic: "${topic}".
+
+RULES:
+- Mix question types: multiple_choice (~50%), short_answer (~30%), true_false (~20%)
+- For multiple_choice: provide exactly 4 options, one is correct
+- Difficulty progression: start easy (recall), ramp to application/analysis
 - Make distractors plausible for multiple choice
 
 Return ONLY a valid JSON array, no markdown:
 [
-  { "id": "q-1", "question": "...", "type": "multiple_choice", "options": ["A","B","C","D"], "correctAnswer": "A", "explanation": "..." },
-  { "id": "q-2", "question": "...", "type": "short_answer", "correctAnswer": "...", "explanation": "..." },
-  { "id": "q-3", "question": "...", "type": "true_false", "options": ["True","False"], "correctAnswer": "True", "explanation": "..." }
+  {"id":"q-1","question":"...","type":"multiple_choice","options":["A","B","C","D"],"correctAnswer":"A","explanation":"..."},
+  {"id":"q-2","question":"...","type":"short_answer","correctAnswer":"...","explanation":"..."},
+  {"id":"q-3","question":"...","type":"true_false","options":["True","False"],"correctAnswer":"True","explanation":"..."}
 ]`;
 
   try {

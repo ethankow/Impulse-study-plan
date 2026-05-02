@@ -22,7 +22,7 @@ tags:
   - name: dashboard
     description: Dashboard summary operations
   - name: calendar
-  - name: flashcards
+  - name: quiz
     description: Calendar event operations
 paths:
   /healthz:
@@ -393,38 +393,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
-  /flashcards/generate:
-    post:
-      operationId: generateFlashcards
-      tags: [flashcards]
-      summary: Generate flashcards from a topic or notes
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/GenerateFlashcardsBody"
-      responses:
-        "200":
-          description: Generated flashcards
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Flashcard"
-
-  /flashcards/quiz:
+  /quiz/generate:
     post:
       operationId: generateQuiz
-      tags: [flashcards]
-      summary: Generate quiz questions from flashcard content
+      tags: [quiz]
+      summary: Generate quiz questions from a topic and notes
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/GenerateQuizBody"
+              $ref: "#/components/schemas/GenerateQuizFromNotesBody"
       responses:
         "200":
           description: Generated quiz questions
@@ -1109,7 +1088,7 @@ components:
         - title
         - type
 
-    GenerateFlashcardsBody:
+    GenerateQuizFromNotesBody:
       type: object
       required: [topic]
       properties:
@@ -1119,45 +1098,7 @@ components:
           type: string
         count:
           type: integer
-          default: 15
-
-    Flashcard:
-      type: object
-      required: [id, front, back, type, tags]
-      properties:
-        id:
-          type: string
-        front:
-          type: string
-        back:
-          type: string
-        type:
-          type: string
-          enum: [basic, cloze, reversed]
-        tags:
-          type: array
-          items:
-            type: string
-
-    GenerateQuizBody:
-      type: object
-      required: [topic, cards]
-      properties:
-        topic:
-          type: string
-        cards:
-          type: array
-          items:
-            type: object
-            required: [front, back]
-            properties:
-              front:
-                type: string
-              back:
-                type: string
-        count:
-          type: integer
-          default: 5
+          default: 10
 
     QuizQuestion:
       type: object

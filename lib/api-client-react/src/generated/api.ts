@@ -27,10 +27,8 @@ import type {
   CreateTasksBody,
   DashboardSummary,
   ErrorResponse,
-  Flashcard,
-  GenerateFlashcardsBody,
   GeneratePlanBody,
-  GenerateQuizBody,
+  GenerateQuizFromNotesBody,
   GetCalendarEventsParams,
   GetHabitLogsParams,
   GetMoodLogsParams,
@@ -1661,107 +1659,21 @@ export const useToggleHabit = <
 };
 
 /**
- * @summary Generate flashcards from a topic or notes
- */
-export const getGenerateFlashcardsUrl = () => {
-  return `/api/flashcards/generate`;
-};
-
-export const generateFlashcards = async (
-  generateFlashcardsBody: GenerateFlashcardsBody,
-  options?: RequestInit,
-): Promise<Flashcard[]> => {
-  return customFetch<Flashcard[]>(getGenerateFlashcardsUrl(), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(generateFlashcardsBody),
-  });
-};
-
-export const getGenerateFlashcardsMutationOptions = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof generateFlashcards>>,
-    TError,
-    { data: BodyType<GenerateFlashcardsBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof generateFlashcards>>,
-  TError,
-  { data: BodyType<GenerateFlashcardsBody> },
-  TContext
-> => {
-  const mutationKey = ["generateFlashcards"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof generateFlashcards>>,
-    { data: BodyType<GenerateFlashcardsBody> }
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return generateFlashcards(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type GenerateFlashcardsMutationResult = NonNullable<
-  Awaited<ReturnType<typeof generateFlashcards>>
->;
-export type GenerateFlashcardsMutationBody = BodyType<GenerateFlashcardsBody>;
-export type GenerateFlashcardsMutationError = ErrorType<unknown>;
-
-/**
- * @summary Generate flashcards from a topic or notes
- */
-export const useGenerateFlashcards = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof generateFlashcards>>,
-    TError,
-    { data: BodyType<GenerateFlashcardsBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof generateFlashcards>>,
-  TError,
-  { data: BodyType<GenerateFlashcardsBody> },
-  TContext
-> => {
-  return useMutation(getGenerateFlashcardsMutationOptions(options));
-};
-
-/**
- * @summary Generate quiz questions from flashcard content
+ * @summary Generate quiz questions from a topic and notes
  */
 export const getGenerateQuizUrl = () => {
-  return `/api/flashcards/quiz`;
+  return `/api/quiz/generate`;
 };
 
 export const generateQuiz = async (
-  generateQuizBody: GenerateQuizBody,
+  generateQuizFromNotesBody: GenerateQuizFromNotesBody,
   options?: RequestInit,
 ): Promise<QuizQuestion[]> => {
   return customFetch<QuizQuestion[]>(getGenerateQuizUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(generateQuizBody),
+    body: JSON.stringify(generateQuizFromNotesBody),
   });
 };
 
@@ -1772,14 +1684,14 @@ export const getGenerateQuizMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof generateQuiz>>,
     TError,
-    { data: BodyType<GenerateQuizBody> },
+    { data: BodyType<GenerateQuizFromNotesBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof generateQuiz>>,
   TError,
-  { data: BodyType<GenerateQuizBody> },
+  { data: BodyType<GenerateQuizFromNotesBody> },
   TContext
 > => {
   const mutationKey = ["generateQuiz"];
@@ -1793,7 +1705,7 @@ export const getGenerateQuizMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof generateQuiz>>,
-    { data: BodyType<GenerateQuizBody> }
+    { data: BodyType<GenerateQuizFromNotesBody> }
   > = (props) => {
     const { data } = props ?? {};
 
@@ -1806,11 +1718,11 @@ export const getGenerateQuizMutationOptions = <
 export type GenerateQuizMutationResult = NonNullable<
   Awaited<ReturnType<typeof generateQuiz>>
 >;
-export type GenerateQuizMutationBody = BodyType<GenerateQuizBody>;
+export type GenerateQuizMutationBody = BodyType<GenerateQuizFromNotesBody>;
 export type GenerateQuizMutationError = ErrorType<unknown>;
 
 /**
- * @summary Generate quiz questions from flashcard content
+ * @summary Generate quiz questions from a topic and notes
  */
 export const useGenerateQuiz = <
   TError = ErrorType<unknown>,
@@ -1819,14 +1731,14 @@ export const useGenerateQuiz = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof generateQuiz>>,
     TError,
-    { data: BodyType<GenerateQuizBody> },
+    { data: BodyType<GenerateQuizFromNotesBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof generateQuiz>>,
   TError,
-  { data: BodyType<GenerateQuizBody> },
+  { data: BodyType<GenerateQuizFromNotesBody> },
   TContext
 > => {
   return useMutation(getGenerateQuizMutationOptions(options));

@@ -368,36 +368,9 @@ export interface CreateCalendarEventBody {
   startTime?: string;
 }
 
-export interface GenerateFlashcardsBody {
+export interface GenerateQuizFromNotesBody {
   topic: string;
   notes?: string;
-  count?: number;
-}
-
-export type FlashcardType = (typeof FlashcardType)[keyof typeof FlashcardType];
-
-export const FlashcardType = {
-  basic: "basic",
-  cloze: "cloze",
-  reversed: "reversed",
-} as const;
-
-export interface Flashcard {
-  id: string;
-  front: string;
-  back: string;
-  type: FlashcardType;
-  tags: string[];
-}
-
-export type GenerateQuizBodyCardsItem = {
-  front: string;
-  back: string;
-};
-
-export interface GenerateQuizBody {
-  topic: string;
-  cards: GenerateQuizBodyCardsItem[];
   count?: number;
 }
 
