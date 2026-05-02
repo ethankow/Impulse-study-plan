@@ -16,6 +16,5 @@ export interface UserProfile {
   deadlines: string[];
   dailyStudyHours: number;
   subjectChapters: UserProfileSubjectChapters;
-  preferredModel: string;
   createdAt: string;
 }

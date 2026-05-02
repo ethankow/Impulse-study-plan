@@ -27,11 +27,6 @@ export const GetProfileResponse = zod.object({
   deadlines: zod.array(zod.string()),
   dailyStudyHours: zod.number(),
   subjectChapters: zod.record(zod.string(), zod.array(zod.string())),
-  subjectMarks: zod.record(zod.string(), zod.array(zod.object({
-    id: zod.string(), name: zod.string(), mark: zod.number(), total: zod.number(), date: zod.string(),
-  }))).optional(),
-  subjectGoals: zod.record(zod.string(), zod.number()).optional(),
-  preferredModel: zod.string(),
   createdAt: zod.string(),
 });
 
@@ -47,14 +42,6 @@ export const CreateProfileBody = zod.object({
   dailyStudyHours: zod.number(),
 });
 
-export const AssessmentEntrySchema = zod.object({
-  id: zod.string(),
-  name: zod.string(),
-  mark: zod.number(),
-  total: zod.number(),
-  date: zod.string(),
-});
-
 /**
  * @summary Update user profile
  */
@@ -66,9 +53,6 @@ export const UpdateProfileBody = zod.object({
   deadlines: zod.array(zod.string()).optional(),
   dailyStudyHours: zod.number().optional(),
   subjectChapters: zod.record(zod.string(), zod.array(zod.string())).optional(),
-  subjectMarks: zod.record(zod.string(), zod.array(AssessmentEntrySchema)).optional(),
-  subjectGoals: zod.record(zod.string(), zod.number()).optional(),
-  preferredModel: zod.string().optional(),
 });
 
 export const UpdateProfileResponse = zod.object({
@@ -80,11 +64,6 @@ export const UpdateProfileResponse = zod.object({
   deadlines: zod.array(zod.string()),
   dailyStudyHours: zod.number(),
   subjectChapters: zod.record(zod.string(), zod.array(zod.string())),
-  subjectMarks: zod.record(zod.string(), zod.array(zod.object({
-    id: zod.string(), name: zod.string(), mark: zod.number(), total: zod.number(), date: zod.string(),
-  }))).optional(),
-  subjectGoals: zod.record(zod.string(), zod.number()).optional(),
-  preferredModel: zod.string(),
   createdAt: zod.string(),
 });
 
@@ -159,6 +138,69 @@ export const CreateTasksBody = zod.object({
       description: zod.string(),
     }),
   ),
+});
+
+/**
+ * @summary Reorder tasks by sortOrder
+ */
+export const ReorderTasksBody = zod.object({
+  tasks: zod.array(
+    zod.object({
+      id: zod.number(),
+      sortOrder: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Add a manually created task
+ */
+export const AddManualTaskBody = zod.object({
+  date: zod.string(),
+  title: zod.string(),
+  subject: zod.string().optional(),
+  type: zod.enum(["study", "break", "wellbeing"]),
+  durationMinutes: zod.number().optional(),
+  difficulty: zod.enum(["easy", "medium", "hard"]).optional(),
+  description: zod.string().optional(),
+});
+
+/**
+ * @summary Inline-edit a task
+ */
+export const UpdateTaskParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateTaskBody = zod.object({
+  title: zod.string().optional(),
+  subject: zod.string().optional(),
+  type: zod.enum(["study", "break", "wellbeing"]).optional(),
+  durationMinutes: zod.number().optional(),
+  difficulty: zod.enum(["easy", "medium", "hard"]).optional(),
+  description: zod.string().optional(),
+  status: zod.enum(["pending", "done", "swapped"]).optional(),
+});
+
+export const UpdateTaskResponse = zod.object({
+  id: zod.number(),
+  date: zod.string(),
+  title: zod.string(),
+  subject: zod.string(),
+  type: zod.enum(["study", "break", "wellbeing"]),
+  durationMinutes: zod.number(),
+  difficulty: zod.enum(["easy", "medium", "hard"]),
+  description: zod.string(),
+  status: zod.enum(["pending", "done", "swapped"]),
+  swapCount: zod.number(),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Delete a task
+ */
+export const DeleteTaskParams = zod.object({
+  id: zod.coerce.number(),
 });
 
 /**
@@ -240,6 +282,54 @@ export const ToggleHabitResponse = zod.object({
 });
 
 /**
+ * @summary Generate flashcards from a topic or notes
+ */
+export const generateFlashcardsBodyCountDefault = 15;
+
+export const GenerateFlashcardsBody = zod.object({
+  topic: zod.string(),
+  notes: zod.string().optional(),
+  count: zod.number().default(generateFlashcardsBodyCountDefault),
+});
+
+export const GenerateFlashcardsResponseItem = zod.object({
+  id: zod.string(),
+  front: zod.string(),
+  back: zod.string(),
+  type: zod.enum(["basic", "cloze", "reversed"]),
+  tags: zod.array(zod.string()),
+});
+export const GenerateFlashcardsResponse = zod.array(
+  GenerateFlashcardsResponseItem,
+);
+
+/**
+ * @summary Generate quiz questions from flashcard content
+ */
+export const generateQuizBodyCountDefault = 5;
+
+export const GenerateQuizBody = zod.object({
+  topic: zod.string(),
+  cards: zod.array(
+    zod.object({
+      front: zod.string(),
+      back: zod.string(),
+    }),
+  ),
+  count: zod.number().default(generateQuizBodyCountDefault),
+});
+
+export const GenerateQuizResponseItem = zod.object({
+  id: zod.string(),
+  question: zod.string(),
+  type: zod.enum(["multiple_choice", "short_answer", "true_false"]),
+  options: zod.array(zod.string()).nullish(),
+  correctAnswer: zod.string(),
+  explanation: zod.string(),
+});
+export const GenerateQuizResponse = zod.array(GenerateQuizResponseItem);
+
+/**
  * @summary Get chat message history
  */
 export const GetChatMessagesResponseItem = zod.object({
@@ -270,7 +360,6 @@ export const SendChatMessageResponse = zod.object({
 export const GeneratePlanBody = zod.object({
   mood: zod.enum(["tired", "stressed", "neutral", "okay", "motivated"]),
   date: zod.string(),
-  focusSubjects: zod.array(zod.string()).optional(),
 });
 
 export const GeneratePlanResponseItem = zod.object({
@@ -382,47 +471,4 @@ export const CreateCalendarEventBody = zod.object({
  */
 export const DeleteCalendarEventParams = zod.object({
   id: zod.coerce.number(),
-});
-
-/**
- * @summary Update a task's fields (inline edit)
- */
-export const UpdateTaskParams = zod.object({
-  id: zod.coerce.number(),
-});
-
-export const UpdateTaskBody = zod.object({
-  title: zod.string().optional(),
-  subject: zod.string().optional(),
-  type: zod.enum(["study", "break", "wellbeing"]).optional(),
-  durationMinutes: zod.number().optional(),
-  difficulty: zod.enum(["easy", "medium", "hard"]).optional(),
-  description: zod.string().optional(),
-});
-
-/**
- * @summary Delete a task from today's plan
- */
-export const DeleteTaskParams = zod.object({
-  id: zod.coerce.number(),
-});
-
-/**
- * @summary Add a task manually to the plan
- */
-export const AddManualTaskBody = zod.object({
-  date: zod.string(),
-  title: zod.string(),
-  subject: zod.string(),
-  type: zod.enum(["study", "break", "wellbeing"]),
-  durationMinutes: zod.number(),
-  difficulty: zod.enum(["easy", "medium", "hard"]),
-  description: zod.string().optional(),
-});
-
-/**
- * @summary Reorder tasks by updating their sortOrder
- */
-export const ReorderTasksBody = zod.object({
-  tasks: zod.array(zod.object({ id: zod.number(), sortOrder: zod.number() })),
 });

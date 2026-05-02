@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./addManualTaskBody";
+export * from "./addManualTaskBodyDifficulty";
+export * from "./addManualTaskBodyType";
 export * from "./aiInsight";
 export * from "./calendarEvent";
 export * from "./calendarEventType";
@@ -18,9 +21,15 @@ export * from "./createProfileBody";
 export * from "./createTasksBody";
 export * from "./dailyTaskCount";
 export * from "./dashboardSummary";
+export * from "./deleteTaskParams";
 export * from "./errorResponse";
+export * from "./flashcard";
+export * from "./flashcardType";
+export * from "./generateFlashcardsBody";
 export * from "./generatePlanBody";
 export * from "./generatePlanBodyMood";
+export * from "./generateQuizBody";
+export * from "./generateQuizBodyCardsItem";
 export * from "./getCalendarEventsParams";
 export * from "./getHabitLogsParams";
 export * from "./getMoodLogsParams";
@@ -33,6 +42,10 @@ export * from "./logMoodBody";
 export * from "./logMoodBodyMood";
 export * from "./moodLog";
 export * from "./moodLogMood";
+export * from "./quizQuestion";
+export * from "./quizQuestionType";
+export * from "./reorderTasksBody";
+export * from "./reorderTasksBodyTasksItem";
 export * from "./sendChatMessageBody";
 export * from "./swapTaskBody";
 export * from "./task";
@@ -44,6 +57,11 @@ export * from "./taskStatus";
 export * from "./taskType";
 export * from "./updateProfileBody";
 export * from "./updateProfileBodySubjectChapters";
+export * from "./updateTaskBody";
+export * from "./updateTaskBodyDifficulty";
+export * from "./updateTaskBodyStatus";
+export * from "./updateTaskBodyType";
+export * from "./updateTaskParams";
 export * from "./updateTaskStatusBody";
 export * from "./updateTaskStatusBodyStatus";
 export * from "./userProfile";

@@ -15,5 +15,4 @@ export interface UpdateProfileBody {
   deadlines?: string[];
   dailyStudyHours?: number;
   subjectChapters?: UpdateProfileBodySubjectChapters;
-  preferredModel?: string;
 }

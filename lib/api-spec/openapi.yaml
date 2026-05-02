@@ -22,6 +22,7 @@ tags:
   - name: dashboard
     description: Dashboard summary operations
   - name: calendar
+  - name: flashcards
     description: Calendar event operations
 paths:
   /healthz:
@@ -188,6 +189,80 @@ paths:
                 items:
                   $ref: "#/components/schemas/Task"
 
+  /tasks/reorder:
+    patch:
+      operationId: reorderTasks
+      tags: [tasks]
+      summary: Reorder tasks by sortOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderTasksBody"
+      responses:
+        "200":
+          description: Reordered
+
+  /tasks/manual:
+    post:
+      operationId: addManualTask
+      tags: [tasks]
+      summary: Add a manually created task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddManualTaskBody"
+      responses:
+        "201":
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{id}:
+    patch:
+      operationId: updateTask
+      tags: [tasks]
+      summary: Inline-edit a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTaskBody"
+      responses:
+        "200":
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          description: Task not found
+    delete:
+      operationId: deleteTask
+      tags: [tasks]
+      summary: Delete a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+
   /tasks/{id}/status:
     patch:
       operationId: updateTaskStatus
@@ -317,6 +392,48 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+
+  /flashcards/generate:
+    post:
+      operationId: generateFlashcards
+      tags: [flashcards]
+      summary: Generate flashcards from a topic or notes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateFlashcardsBody"
+      responses:
+        "200":
+          description: Generated flashcards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Flashcard"
+
+  /flashcards/quiz:
+    post:
+      operationId: generateQuiz
+      tags: [flashcards]
+      summary: Generate quiz questions from flashcard content
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateQuizBody"
+      responses:
+        "200":
+          description: Generated quiz questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuizQuestion"
 
   /chat/messages:
     get:
@@ -707,6 +824,77 @@ components:
         - difficulty
         - description
 
+    UpdateTaskBody:
+      type: object
+      properties:
+        title:
+          type: string
+        subject:
+          type: string
+        type:
+          type: string
+          enum: [study, break, wellbeing]
+        durationMinutes:
+          type: integer
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        description:
+          type: string
+        status:
+          type: string
+          enum: [pending, done, swapped]
+
+    UpdateTaskParams:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+
+    DeleteTaskParams:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+
+    AddManualTaskBody:
+      type: object
+      required: [date, title, type]
+      properties:
+        date:
+          type: string
+        title:
+          type: string
+        subject:
+          type: string
+        type:
+          type: string
+          enum: [study, break, wellbeing]
+        durationMinutes:
+          type: integer
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        description:
+          type: string
+
+    ReorderTasksBody:
+      type: object
+      required: [tasks]
+      properties:
+        tasks:
+          type: array
+          items:
+            type: object
+            required: [id, sortOrder]
+            properties:
+              id:
+                type: integer
+              sortOrder:
+                type: integer
+
     UpdateTaskStatusBody:
       type: object
       properties:
@@ -920,3 +1108,74 @@ components:
         - date
         - title
         - type
+
+    GenerateFlashcardsBody:
+      type: object
+      required: [topic]
+      properties:
+        topic:
+          type: string
+        notes:
+          type: string
+        count:
+          type: integer
+          default: 15
+
+    Flashcard:
+      type: object
+      required: [id, front, back, type, tags]
+      properties:
+        id:
+          type: string
+        front:
+          type: string
+        back:
+          type: string
+        type:
+          type: string
+          enum: [basic, cloze, reversed]
+        tags:
+          type: array
+          items:
+            type: string
+
+    GenerateQuizBody:
+      type: object
+      required: [topic, cards]
+      properties:
+        topic:
+          type: string
+        cards:
+          type: array
+          items:
+            type: object
+            required: [front, back]
+            properties:
+              front:
+                type: string
+              back:
+                type: string
+        count:
+          type: integer
+          default: 5
+
+    QuizQuestion:
+      type: object
+      required: [id, question, type, correctAnswer, explanation]
+      properties:
+        id:
+          type: string
+        question:
+          type: string
+        type:
+          type: string
+          enum: [multiple_choice, short_answer, true_false]
+        options:
+          type: array
+          items:
+            type: string
+          nullable: true
+        correctAnswer:
+          type: string
+        explanation:
+          type: string

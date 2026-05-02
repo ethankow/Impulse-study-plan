@@ -8,6 +8,7 @@ import chatRouter from "./chat";
 import dashboardRouter from "./dashboard";
 import calendarRouter from "./calendar";
 import subjectsRouter from "./subjects";
+import flashcardsRouter from "./flashcards";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(chatRouter);
 router.use(dashboardRouter);
 router.use(calendarRouter);
 router.use(subjectsRouter);
+router.use(flashcardsRouter);
 
 export default router;

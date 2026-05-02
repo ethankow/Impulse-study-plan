@@ -13,17 +13,7 @@ export interface ErrorResponse {
   error: string;
 }
 
-export interface AssessmentEntry {
-  id: string;
-  name: string;
-  mark: number;
-  total: number;
-  date: string;
-}
-
 export type UserProfileSubjectChapters = { [key: string]: string[] };
-export type UserProfileSubjectMarks = { [key: string]: AssessmentEntry[] };
-export type UserProfileSubjectGoals = { [key: string]: number };
 
 export interface UserProfile {
   id: number;
@@ -34,9 +24,6 @@ export interface UserProfile {
   deadlines: string[];
   dailyStudyHours: number;
   subjectChapters: UserProfileSubjectChapters;
-  subjectMarks?: UserProfileSubjectMarks;
-  subjectGoals?: UserProfileSubjectGoals;
-  preferredModel: string;
   createdAt: string;
 }
 
@@ -50,8 +37,6 @@ export interface CreateProfileBody {
 }
 
 export type UpdateProfileBodySubjectChapters = { [key: string]: string[] };
-export type UpdateProfileBodySubjectMarks = { [key: string]: AssessmentEntry[] };
-export type UpdateProfileBodySubjectGoals = { [key: string]: number };
 
 export interface UpdateProfileBody {
   name?: string;
@@ -61,9 +46,6 @@ export interface UpdateProfileBody {
   deadlines?: string[];
   dailyStudyHours?: number;
   subjectChapters?: UpdateProfileBodySubjectChapters;
-  subjectMarks?: UpdateProfileBodySubjectMarks;
-  subjectGoals?: UpdateProfileBodySubjectGoals;
-  preferredModel?: string;
 }
 
 export type MoodLogMood = (typeof MoodLogMood)[keyof typeof MoodLogMood];
@@ -134,35 +116,7 @@ export interface Task {
   description: string;
   status: TaskStatus;
   swapCount: number;
-  sortOrder: number;
-  manuallyEdited: boolean;
   createdAt: string;
-}
-
-export interface UpdateTaskBody {
-  title?: string;
-  subject?: string;
-  type?: TaskType;
-  durationMinutes?: number;
-  difficulty?: TaskDifficulty;
-  description?: string;
-}
-
-export type AddManualTaskBodyType = TaskType;
-export type AddManualTaskBodyDifficulty = TaskDifficulty;
-
-export interface AddManualTaskBody {
-  date: string;
-  title: string;
-  subject: string;
-  type: AddManualTaskBodyType;
-  durationMinutes: number;
-  difficulty: AddManualTaskBodyDifficulty;
-  description?: string;
-}
-
-export interface ReorderTasksBody {
-  tasks: Array<{ id: number; sortOrder: number }>;
 }
 
 export type TaskInputType = (typeof TaskInputType)[keyof typeof TaskInputType];
@@ -194,6 +148,88 @@ export interface TaskInput {
 export interface CreateTasksBody {
   date: string;
   tasks: TaskInput[];
+}
+
+export type UpdateTaskBodyType =
+  (typeof UpdateTaskBodyType)[keyof typeof UpdateTaskBodyType];
+
+export const UpdateTaskBodyType = {
+  study: "study",
+  break: "break",
+  wellbeing: "wellbeing",
+} as const;
+
+export type UpdateTaskBodyDifficulty =
+  (typeof UpdateTaskBodyDifficulty)[keyof typeof UpdateTaskBodyDifficulty];
+
+export const UpdateTaskBodyDifficulty = {
+  easy: "easy",
+  medium: "medium",
+  hard: "hard",
+} as const;
+
+export type UpdateTaskBodyStatus =
+  (typeof UpdateTaskBodyStatus)[keyof typeof UpdateTaskBodyStatus];
+
+export const UpdateTaskBodyStatus = {
+  pending: "pending",
+  done: "done",
+  swapped: "swapped",
+} as const;
+
+export interface UpdateTaskBody {
+  title?: string;
+  subject?: string;
+  type?: UpdateTaskBodyType;
+  durationMinutes?: number;
+  difficulty?: UpdateTaskBodyDifficulty;
+  description?: string;
+  status?: UpdateTaskBodyStatus;
+}
+
+export interface UpdateTaskParams {
+  id: number;
+}
+
+export interface DeleteTaskParams {
+  id: number;
+}
+
+export type AddManualTaskBodyType =
+  (typeof AddManualTaskBodyType)[keyof typeof AddManualTaskBodyType];
+
+export const AddManualTaskBodyType = {
+  study: "study",
+  break: "break",
+  wellbeing: "wellbeing",
+} as const;
+
+export type AddManualTaskBodyDifficulty =
+  (typeof AddManualTaskBodyDifficulty)[keyof typeof AddManualTaskBodyDifficulty];
+
+export const AddManualTaskBodyDifficulty = {
+  easy: "easy",
+  medium: "medium",
+  hard: "hard",
+} as const;
+
+export interface AddManualTaskBody {
+  date: string;
+  title: string;
+  subject?: string;
+  type: AddManualTaskBodyType;
+  durationMinutes?: number;
+  difficulty?: AddManualTaskBodyDifficulty;
+  description?: string;
+}
+
+export type ReorderTasksBodyTasksItem = {
+  id: number;
+  sortOrder: number;
+};
+
+export interface ReorderTasksBody {
+  tasks: ReorderTasksBodyTasksItem[];
 }
 
 export type UpdateTaskStatusBodyStatus =
@@ -330,6 +366,57 @@ export interface CreateCalendarEventBody {
   type: CreateCalendarEventBodyType;
   color?: string;
   startTime?: string;
+}
+
+export interface GenerateFlashcardsBody {
+  topic: string;
+  notes?: string;
+  count?: number;
+}
+
+export type FlashcardType = (typeof FlashcardType)[keyof typeof FlashcardType];
+
+export const FlashcardType = {
+  basic: "basic",
+  cloze: "cloze",
+  reversed: "reversed",
+} as const;
+
+export interface Flashcard {
+  id: string;
+  front: string;
+  back: string;
+  type: FlashcardType;
+  tags: string[];
+}
+
+export type GenerateQuizBodyCardsItem = {
+  front: string;
+  back: string;
+};
+
+export interface GenerateQuizBody {
+  topic: string;
+  cards: GenerateQuizBodyCardsItem[];
+  count?: number;
+}
+
+export type QuizQuestionType =
+  (typeof QuizQuestionType)[keyof typeof QuizQuestionType];
+
+export const QuizQuestionType = {
+  multiple_choice: "multiple_choice",
+  short_answer: "short_answer",
+  true_false: "true_false",
+} as const;
+
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  type: QuizQuestionType;
+  options?: string[] | null;
+  correctAnswer: string;
+  explanation: string;
 }
 
 export type GetMoodLogsParams = {

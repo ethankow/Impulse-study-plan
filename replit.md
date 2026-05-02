@@ -26,11 +26,12 @@ Pulse is an AI-powered student productivity and well-being app. It adapts to a s
 3. **Daily Plan**: AI-generated task cards with Done/Too Hard actions; expandable step-by-step guidance per task; per-task countdown timer with arc progress ring (MM:SS, start/pause/reset); task durations scaled to dailyStudyHours; "New check-in" and "Log end-of-day mood" buttons regenerate the plan
 4. **Calendar**: Full monthly calendar view with event creation/deletion; click any day to add study sessions, exams, homework, or reminders; upcoming deadlines panel; subject selector for events; profile deadlines surfaced in sidebar
 5. **Subjects Overview**: Per-subject cards with task-completion progress bars, hours studied, and tasks-done stats; "Manage chapters" drawer per subject to mark struggling chapters; struggling chapters stored on profile and fed into AI plan generation
-6. **AI Coach**: Conversational chat powered by Claude with student-aware context
+6. **AI Coach**: Conversational chat powered by Claude with student-aware context; capability chips for Summarize, Mind Map, Diagram, Grade, Notes Summary, and Flashcard Generator
+11. **Flashcard Generator** (in AI Coach): AI-generated Anki-style flashcards (basic, cloze, reversed types) from any topic or pasted notes; SM-2 spaced repetition algorithm with Fisher-Yates shuffle, daily new-card limit (20), streak tracking, leech detection (4+ lapses); quiz mode (multiple choice, short answer, true/false) with explanation feedback and weak-topic summary; all data persisted in localStorage
 7. **Progress Dashboard**: Gradient motivational quotes banner, charts for mood patterns, task consistency, streak, habit rate, plus quote wall
 8. **Habit Tracker**: Daily habit checklist with completion tracking
 9. **Settings**: Edit education system, academic level, subjects (including custom), daily study hours, and manage deadlines with a calendar picker
-10. **Study Plan Tweaking** (Feature 5): Drag-to-reorder tasks (dnd-kit), inline title/duration/subject edit, delete task, add manual task, "Tweaked" badge on header when manually edited; AI plan generation skips days with manual edits; 4 new API endpoints (`PATCH /tasks/reorder`, `POST /tasks/manual`, `PATCH /tasks/:id`, `DELETE /tasks/:id`)
+10. **Study Plan Tweaking**: Drag-to-reorder tasks (dnd-kit), inline title/duration/subject edit, delete task, add manual task, "Tweaked" badge on header when manually edited; AI plan generation skips days with manual edits; 4 API endpoints (`PATCH /tasks/reorder`, `POST /tasks/manual`, `PATCH /tasks/:id`, `DELETE /tasks/:id`)
 
 ## Design System
 

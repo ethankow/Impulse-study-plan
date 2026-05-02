@@ -434,6 +434,122 @@ Return ONLY the insight text, nothing else.`;
   }
 }
 
+export interface GeneratedFlashcard {
+  id: string;
+  front: string;
+  back: string;
+  type: "basic" | "cloze" | "reversed";
+  tags: string[];
+}
+
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  type: "multiple_choice" | "short_answer" | "true_false";
+  options?: string[];
+  correctAnswer: string;
+  explanation: string;
+}
+
+export async function generateFlashcards(
+  topic: string,
+  notes: string | undefined,
+  count: number
+): Promise<GeneratedFlashcard[]> {
+  const notesSection = notes
+    ? `\nNotes/content to use:\n"""\n${notes.slice(0, 4000)}\n"""`
+    : "";
+
+  const prompt = `You are an expert at creating Anki-style flashcards following Wozniak's minimum information principle.
+
+Topic: ${topic}${notesSection}
+
+Generate exactly ${count} high-quality flashcards. Rules:
+- ONE atomic fact per card — split complex ideas into multiple cards
+- Use a mix of types: basic Q→A (~60%), reversed (~20%), cloze (~20%)
+- For cloze, format the front as: "The {{blank}} does X" where blank is the answer
+- Keep questions specific and unambiguous
+- Keep answers short (1–3 words or one concise sentence)
+- Mix Bloom's levels: ~40% recall, ~30% understand, ~30% apply/analyze
+- Add relevant tags (subtopics)
+
+Return ONLY a valid JSON array, no markdown, no explanation:
+[
+  { "id": "uuid-1", "front": "question", "back": "answer", "type": "basic", "tags": ["subtopic"] },
+  ...
+]`;
+
+  try {
+    const message = await anthropic.messages.create({
+      model: "claude-sonnet-4-6",
+      max_tokens: 8192,
+      messages: [{ role: "user", content: prompt }],
+    });
+    const text = message.content[0].type === "text" ? message.content[0].text.trim() : "[]";
+    const clean = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+    const cards = JSON.parse(clean) as GeneratedFlashcard[];
+    return cards.map((c, i) => ({
+      id: c.id ?? `card-${i}`,
+      front: c.front ?? "",
+      back: c.back ?? "",
+      type: (["basic", "cloze", "reversed"] as const).includes(c.type as "basic") ? c.type : "basic",
+      tags: Array.isArray(c.tags) ? c.tags : [],
+    }));
+  } catch (err) {
+    logger.error({ err }, "Failed to generate flashcards");
+    return [];
+  }
+}
+
+export async function generateQuizQuestions(
+  topic: string,
+  cards: Array<{ front: string; back: string }>,
+  count: number
+): Promise<QuizQuestion[]> {
+  const cardSummary = cards.slice(0, 30).map((c) => `Q: ${c.front}\nA: ${c.back}`).join("\n\n");
+
+  const prompt = `You are an expert quiz writer. Create ${count} quiz questions based on these flashcards about "${topic}".
+
+Flashcards:
+${cardSummary}
+
+Rules:
+- Mix question types: multiple_choice (~50%), short_answer (~30%), true_false (~20%)
+- For multiple_choice: provide exactly 4 options array, one is correct
+- Difficulty progression: start easy (recall), ramp to application/analysis
+- Explain what was right/wrong in each explanation
+- Make distractors plausible for multiple choice
+
+Return ONLY a valid JSON array, no markdown:
+[
+  { "id": "q-1", "question": "...", "type": "multiple_choice", "options": ["A","B","C","D"], "correctAnswer": "A", "explanation": "..." },
+  { "id": "q-2", "question": "...", "type": "short_answer", "correctAnswer": "...", "explanation": "..." },
+  { "id": "q-3", "question": "...", "type": "true_false", "options": ["True","False"], "correctAnswer": "True", "explanation": "..." }
+]`;
+
+  try {
+    const message = await anthropic.messages.create({
+      model: "claude-sonnet-4-6",
+      max_tokens: 8192,
+      messages: [{ role: "user", content: prompt }],
+    });
+    const text = message.content[0].type === "text" ? message.content[0].text.trim() : "[]";
+    const clean = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+    const questions = JSON.parse(clean) as QuizQuestion[];
+    return questions.map((q, i) => ({
+      id: q.id ?? `q-${i}`,
+      question: q.question ?? "",
+      type: (["multiple_choice", "short_answer", "true_false"] as const).includes(q.type as "multiple_choice") ? q.type : "multiple_choice",
+      options: Array.isArray(q.options) ? q.options : undefined,
+      correctAnswer: q.correctAnswer ?? "",
+      explanation: q.explanation ?? "",
+    }));
+  } catch (err) {
+    logger.error({ err }, "Failed to generate quiz questions");
+    return [];
+  }
+}
+
 function getFallbackPlan(mood: string, dailyStudyHours = 4): TaskInput[] {
   const sessionLen = Math.max(20, Math.round((dailyStudyHours * 60) / 6));
   const baseplan: TaskInput[] = [
