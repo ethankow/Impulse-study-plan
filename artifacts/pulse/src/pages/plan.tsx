@@ -13,7 +13,9 @@ import {
   useGetHabits,
   useGetHabitLogs,
   useToggleHabit,
+  useCreateHabit,
   getGetHabitLogsQueryKey,
+  getGetHabitsQueryKey,
 } from "@workspace/api-client-react";
 import type { Task } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -373,9 +375,15 @@ function StartTaskButton({ task }: { task: Task }) {
     return (
       <button
         onClick={stopTimer}
-        className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-primary/40 bg-primary/10 text-primary text-sm font-medium hover:bg-primary/15 transition-colors"
+        className="w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200"
+        style={{
+          border: "1px solid rgba(0,201,167,0.55)",
+          background: "rgba(0,201,167,0.12)",
+          color: "#00c9a7",
+          boxShadow: "0 0 20px rgba(0,201,167,0.35), 0 0 40px rgba(0,201,167,0.12)",
+        }}
       >
-        <span className="w-2 h-2 rounded-full bg-primary animate-pulse shrink-0" />
+        <span className="w-2.5 h-2.5 rounded-full bg-[#00c9a7] animate-pulse shrink-0" />
         Task in progress — click to stop
       </button>
     );
@@ -384,12 +392,28 @@ function StartTaskButton({ task }: { task: Task }) {
   return (
     <button
       onClick={() => startTask({ id: task.id, title: task.title, subject: task.subject, durationMinutes: task.durationMinutes })}
-      className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-border text-muted-foreground text-sm font-medium hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all duration-150"
-      style={{ boxShadow: "none" }}
-      onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 0 12px rgba(0,201,167,0.12)"; }}
-      onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.boxShadow = "none"; }}
+      className="w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm font-bold transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+      style={{
+        border: "1.5px solid rgba(0,201,167,0.5)",
+        background: "linear-gradient(135deg, rgba(0,201,167,0.14) 0%, rgba(0,201,167,0.07) 100%)",
+        color: "#00c9a7",
+        boxShadow: "0 0 18px rgba(0,201,167,0.25), 0 0 40px rgba(0,201,167,0.08), inset 0 1px 0 rgba(255,255,255,0.06)",
+        letterSpacing: "0.02em",
+      }}
+      onMouseEnter={(e) => {
+        const b = e.currentTarget as HTMLButtonElement;
+        b.style.boxShadow = "0 0 32px rgba(0,201,167,0.55), 0 0 64px rgba(0,201,167,0.22), inset 0 1px 0 rgba(255,255,255,0.08)";
+        b.style.borderColor = "rgba(0,201,167,0.8)";
+        b.style.background = "linear-gradient(135deg, rgba(0,201,167,0.22) 0%, rgba(0,201,167,0.12) 100%)";
+      }}
+      onMouseLeave={(e) => {
+        const b = e.currentTarget as HTMLButtonElement;
+        b.style.boxShadow = "0 0 18px rgba(0,201,167,0.25), 0 0 40px rgba(0,201,167,0.08), inset 0 1px 0 rgba(255,255,255,0.06)";
+        b.style.borderColor = "rgba(0,201,167,0.5)";
+        b.style.background = "linear-gradient(135deg, rgba(0,201,167,0.14) 0%, rgba(0,201,167,0.07) 100%)";
+      }}
     >
-      <Play className="w-3.5 h-3.5 fill-current" />
+      <Play className="w-4 h-4 fill-current" />
       Start Task
     </button>
   );
@@ -664,6 +688,9 @@ export default function Plan() {
   const { data: habits = [] } = useGetHabits();
   const { data: habitLogs = [] } = useGetHabitLogs({ days: 1 });
   const toggleHabit = useToggleHabit();
+  const createHabit = useCreateHabit();
+  const [newHabitInput, setNewHabitInput] = useState("");
+  const [addingHabit, setAddingHabit] = useState(false);
   const todayStr = format(new Date(), "yyyy-MM-dd");
   const completedHabitsToday = useMemo(
     () => new Set(habitLogs.filter((l) => l.completedDate === todayStr).map((l) => l.habitId)),
@@ -1145,49 +1172,6 @@ export default function Plan() {
                     </motion.div>
                   )}
 
-                  {/* Daily Habits widget */}
-                  {habits.length > 0 && (
-                    <div className="rounded-lg border border-border bg-card p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <p className="editorial-label">Daily Habits</p>
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          {habits.filter((h) => completedHabitsToday.has(h.id)).length}/{habits.length}
-                        </span>
-                      </div>
-                      <ul className="space-y-2">
-                        {habits.map((habit) => {
-                          const done = completedHabitsToday.has(habit.id);
-                          return (
-                            <li key={habit.id}>
-                              <button
-                                onClick={async () => {
-                                  try {
-                                    await toggleHabit.mutateAsync({ id: habit.id });
-                                    queryClient.invalidateQueries({ queryKey: getGetHabitLogsQueryKey() });
-                                  } catch {}
-                                }}
-                                className={cn(
-                                  "w-full flex items-center gap-2.5 text-left py-0.5 transition-colors group",
-                                  done ? "text-muted-foreground" : "text-foreground hover:text-primary"
-                                )}
-                              >
-                                <div className={cn(
-                                  "w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-all",
-                                  done
-                                    ? "bg-[hsl(156_18%_20%)] border-[hsl(156_18%_30%)]"
-                                    : "border-border group-hover:border-primary/50"
-                                )}>
-                                  {done && <Check className="w-2.5 h-2.5 text-[hsl(156_18%_65%)]" />}
-                                </div>
-                                <span className={cn("text-sm leading-snug", done && "line-through opacity-60")}>{habit.name}</span>
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  )}
-
                   {profile?.deadlines && profile.deadlines.length > 0 && (
                     <div className="rounded-lg border border-border bg-card p-4">
                       <p className="editorial-label mb-3">Upcoming Deadlines</p>
@@ -1231,6 +1215,99 @@ export default function Plan() {
                       </ul>
                     </div>
                   )}
+
+                  {/* Daily Habits widget — below deadlines */}
+                  <div className="rounded-lg border border-border bg-card p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <p className="editorial-label">Daily Habits</p>
+                      {habits.length > 0 && (
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {habits.filter((h) => completedHabitsToday.has(h.id)).length}/{habits.length}
+                        </span>
+                      )}
+                    </div>
+                    {habits.length > 0 && (
+                      <ul className="space-y-2 mb-3">
+                        {habits.map((habit) => {
+                          const done = completedHabitsToday.has(habit.id);
+                          return (
+                            <li key={habit.id}>
+                              <button
+                                onClick={async () => {
+                                  try {
+                                    await toggleHabit.mutateAsync({ id: habit.id });
+                                    queryClient.invalidateQueries({ queryKey: getGetHabitLogsQueryKey() });
+                                  } catch {}
+                                }}
+                                className={cn(
+                                  "w-full flex items-center gap-2.5 text-left py-0.5 transition-colors group",
+                                  done ? "text-muted-foreground" : "text-foreground hover:text-primary"
+                                )}
+                              >
+                                <div className={cn(
+                                  "w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-all",
+                                  done
+                                    ? "bg-[hsl(156_18%_20%)] border-[hsl(156_18%_30%)]"
+                                    : "border-border group-hover:border-primary/50"
+                                )}>
+                                  {done && <Check className="w-2.5 h-2.5 text-[hsl(156_18%_65%)]" />}
+                                </div>
+                                <span className={cn("text-sm leading-snug", done && "line-through opacity-60")}>{habit.name}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    {/* Inline add habit */}
+                    {addingHabit ? (
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          const name = newHabitInput.trim();
+                          if (!name) return;
+                          try {
+                            await createHabit.mutateAsync({ name, frequency: "daily" });
+                            queryClient.invalidateQueries({ queryKey: getGetHabitsQueryKey() });
+                            setNewHabitInput("");
+                            setAddingHabit(false);
+                          } catch {}
+                        }}
+                        className="flex gap-1.5"
+                      >
+                        <input
+                          autoFocus
+                          value={newHabitInput}
+                          onChange={(e) => setNewHabitInput(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === "Escape") { setAddingHabit(false); setNewHabitInput(""); } }}
+                          placeholder="New habit…"
+                          className="flex-1 min-w-0 text-sm bg-transparent border border-border rounded-md px-2.5 py-1.5 focus:outline-none focus:border-primary/50 text-foreground placeholder:text-muted-foreground"
+                        />
+                        <button
+                          type="submit"
+                          disabled={!newHabitInput.trim() || createHabit.isPending}
+                          className="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25 transition-colors disabled:opacity-40"
+                        >
+                          Add
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setAddingHabit(false); setNewHabitInput(""); }}
+                          className="px-2 py-1.5 rounded-md text-xs text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          ✕
+                        </button>
+                      </form>
+                    ) : (
+                      <button
+                        onClick={() => setAddingHabit(true)}
+                        className="w-full flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors py-0.5"
+                      >
+                        <span className="text-base leading-none">+</span>
+                        Add habit
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             )}

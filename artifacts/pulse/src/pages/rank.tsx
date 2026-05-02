@@ -1,15 +1,198 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   useGetDashboardSummary,
   useGetProfile,
 } from "@workspace/api-client-react";
 import { Layout } from "@/components/layout";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2 } from "lucide-react";
+import { Loader2, Pencil, X } from "lucide-react";
 
 /* ── Constants ─────────────────────────────────────────────────── */
 const TEAL = "#00c9a7";
 const AMBER = "#f5a623";
+
+/* ── Character Icons ───────────────────────────────────────────── */
+const CHARACTER_KEY = "impulse_character";
+
+interface CharacterDef {
+  id: string;
+  name: string;
+  label: string;
+  bg: string;
+  Icon: () => JSX.Element;
+}
+
+function DuckIcon() {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      {/* Head */}
+      <circle cx="32" cy="36" r="22" fill="#FFD93D"/>
+      {/* Tuft feathers */}
+      <ellipse cx="25" cy="16" rx="5" ry="7.5" fill="#FFD93D" transform="rotate(-25 25 16)"/>
+      <ellipse cx="32" cy="13" rx="5.5" ry="8" fill="#FFE566"/>
+      <ellipse cx="39" cy="16" rx="5" ry="7.5" fill="#FFD93D" transform="rotate(25 39 16)"/>
+      {/* Beak */}
+      <path d="M51 36 Q58 34 58 38 Q58 42 51 40 Z" fill="#FF8C42"/>
+      <line x1="51" y1="38" x2="58" y2="38" stroke="#E07030" strokeWidth="1"/>
+      {/* Eye white */}
+      <circle cx="27" cy="33" r="5" fill="white"/>
+      {/* Pupil */}
+      <circle cx="27.5" cy="33.5" r="3" fill="#1a1a2e"/>
+      {/* Eye shine */}
+      <circle cx="29" cy="32" r="1.2" fill="white"/>
+      {/* Cheek blush */}
+      <ellipse cx="19" cy="41" rx="5.5" ry="3.5" fill="#FFAD5A" opacity="0.5"/>
+      {/* Wing hint */}
+      <ellipse cx="38" cy="50" rx="8" ry="5" fill="#F0C420" opacity="0.6"/>
+    </svg>
+  );
+}
+
+function DogIcon() {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      {/* Floppy ears */}
+      <ellipse cx="14" cy="28" rx="8" ry="14" fill="#C47C3A" transform="rotate(-10 14 28)"/>
+      <ellipse cx="14" cy="28" rx="5" ry="10" fill="#D9935A" transform="rotate(-10 14 28)"/>
+      <ellipse cx="50" cy="28" rx="8" ry="14" fill="#C47C3A" transform="rotate(10 50 28)"/>
+      <ellipse cx="50" cy="28" rx="5" ry="10" fill="#D9935A" transform="rotate(10 50 28)"/>
+      {/* Head */}
+      <circle cx="32" cy="34" r="22" fill="#D9935A"/>
+      {/* Muzzle */}
+      <ellipse cx="32" cy="44" rx="12" ry="9" fill="#E8AD7A"/>
+      {/* Nose */}
+      <ellipse cx="32" cy="39" rx="5" ry="3.5" fill="#2d1a0e"/>
+      <ellipse cx="31" cy="38" rx="1.5" ry="1" fill="#5a3a2a" opacity="0.5"/>
+      {/* Eyes */}
+      <circle cx="22" cy="29" r="5" fill="white"/>
+      <circle cx="42" cy="29" r="5" fill="white"/>
+      <circle cx="22.5" cy="29.5" r="3.2" fill="#3d2810"/>
+      <circle cx="42.5" cy="29.5" r="3.2" fill="#3d2810"/>
+      <circle cx="24" cy="28" r="1.3" fill="white"/>
+      <circle cx="44" cy="28" r="1.3" fill="white"/>
+      {/* Happy mouth */}
+      <path d="M26 48 Q32 54 38 48" stroke="#2d1a0e" strokeWidth="1.5" strokeLinecap="round" fill="none"/>
+      {/* Cheek blush */}
+      <ellipse cx="16" cy="38" rx="5" ry="3" fill="#FFAD5A" opacity="0.35"/>
+      <ellipse cx="48" cy="38" rx="5" ry="3" fill="#FFAD5A" opacity="0.35"/>
+    </svg>
+  );
+}
+
+function CatIcon() {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      {/* Ears */}
+      <polygon points="10,24 18,8 24,22" fill="#B0B0C8"/>
+      <polygon points="12,23 18,11 23,22" fill="#E8A0B0"/>
+      <polygon points="40,22 46,8 54,24" fill="#B0B0C8"/>
+      <polygon points="41,22 46,11 52,23" fill="#E8A0B0"/>
+      {/* Head */}
+      <circle cx="32" cy="36" r="22" fill="#C8C8DC"/>
+      {/* Muzzle */}
+      <ellipse cx="32" cy="45" rx="10" ry="7" fill="#DCDCEA"/>
+      {/* Nose */}
+      <path d="M29 40 L32 43 L35 40 Q32 37 29 40Z" fill="#FF8FA0"/>
+      {/* Eyes — half-moon */}
+      <ellipse cx="22" cy="32" rx="5.5" ry="4" fill="white"/>
+      <ellipse cx="42" cy="32" rx="5.5" ry="4" fill="white"/>
+      <ellipse cx="22" cy="33" rx="3.5" ry="3" fill="#3d7a3d"/>
+      <ellipse cx="42" cy="33" rx="3.5" ry="3" fill="#3d7a3d"/>
+      <ellipse cx="22" cy="33" rx="1.5" ry="2.8" fill="#1a1a2e"/>
+      <ellipse cx="42" cy="33" rx="1.5" ry="2.8" fill="#1a1a2e"/>
+      <circle cx="23.5" cy="31.5" r="1" fill="white"/>
+      <circle cx="43.5" cy="31.5" r="1" fill="white"/>
+      {/* Whiskers */}
+      <line x1="8" y1="44" x2="24" y2="46" stroke="#888899" strokeWidth="1" strokeLinecap="round"/>
+      <line x1="8" y1="48" x2="24" y2="48" stroke="#888899" strokeWidth="1" strokeLinecap="round"/>
+      <line x1="40" y1="46" x2="56" y2="44" stroke="#888899" strokeWidth="1" strokeLinecap="round"/>
+      <line x1="40" y1="48" x2="56" y2="48" stroke="#888899" strokeWidth="1" strokeLinecap="round"/>
+      {/* Mouth */}
+      <path d="M28 48 Q32 52 36 48" stroke="#888899" strokeWidth="1.2" strokeLinecap="round" fill="none"/>
+      {/* Cheeks */}
+      <ellipse cx="16" cy="42" rx="5" ry="3" fill="#FFB0C0" opacity="0.4"/>
+      <ellipse cx="48" cy="42" rx="5" ry="3" fill="#FFB0C0" opacity="0.4"/>
+    </svg>
+  );
+}
+
+function CapybaraIcon() {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      {/* Small round ears */}
+      <circle cx="16" cy="18" r="7" fill="#8B6340"/>
+      <circle cx="16" cy="18" r="4.5" fill="#A87850"/>
+      <circle cx="48" cy="18" r="7" fill="#8B6340"/>
+      <circle cx="48" cy="18" r="4.5" fill="#A87850"/>
+      {/* Head — wider, rounder */}
+      <ellipse cx="32" cy="37" rx="24" ry="20" fill="#A87850"/>
+      {/* Big flat muzzle */}
+      <ellipse cx="32" cy="48" rx="16" ry="10" fill="#BF9068"/>
+      {/* Big flat nostrils */}
+      <ellipse cx="27" cy="44" rx="3.5" ry="2.5" fill="#7a5030"/>
+      <ellipse cx="37" cy="44" rx="3.5" ry="2.5" fill="#7a5030"/>
+      {/* Eyes — small, friendly */}
+      <circle cx="22" cy="31" r="4.5" fill="white"/>
+      <circle cx="42" cy="31" r="4.5" fill="white"/>
+      <circle cx="22.3" cy="31.3" r="3" fill="#3d2810"/>
+      <circle cx="42.3" cy="31.3" r="3" fill="#3d2810"/>
+      <circle cx="23.5" cy="30" r="1.1" fill="white"/>
+      <circle cx="43.5" cy="30" r="1.1" fill="white"/>
+      {/* Gentle smile */}
+      <path d="M24 52 Q32 57 40 52" stroke="#7a5030" strokeWidth="1.5" strokeLinecap="round" fill="none"/>
+      {/* Cheeks */}
+      <ellipse cx="15" cy="40" rx="5" ry="3.5" fill="#C88858" opacity="0.5"/>
+      <ellipse cx="49" cy="40" rx="5" ry="3.5" fill="#C88858" opacity="0.5"/>
+    </svg>
+  );
+}
+
+function CowIcon() {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      {/* Horns */}
+      <path d="M18 16 Q12 6 20 10" stroke="#D4A843" strokeWidth="3" strokeLinecap="round" fill="none"/>
+      <path d="M46 16 Q52 6 44 10" stroke="#D4A843" strokeWidth="3" strokeLinecap="round" fill="none"/>
+      {/* Ears */}
+      <ellipse cx="11" cy="24" rx="7" ry="5" fill="#e0e0e0" transform="rotate(-20 11 24)"/>
+      <ellipse cx="11" cy="24" rx="4.5" ry="3" fill="#FFB0A0" transform="rotate(-20 11 24)"/>
+      <ellipse cx="53" cy="24" rx="7" ry="5" fill="#e0e0e0" transform="rotate(20 53 24)"/>
+      <ellipse cx="53" cy="24" rx="4.5" ry="3" fill="#FFB0A0" transform="rotate(20 53 24)"/>
+      {/* Head */}
+      <circle cx="32" cy="35" r="22" fill="#f0f0f0"/>
+      {/* Patch on head */}
+      <ellipse cx="26" cy="26" rx="9" ry="7" fill="#2d2d2d" opacity="0.75"/>
+      <circle cx="42" cy="22" rx="5" ry="4.5" fill="#2d2d2d" opacity="0.65"/>
+      {/* Muzzle */}
+      <ellipse cx="32" cy="46" rx="13" ry="9" fill="#FFD0C0"/>
+      {/* Nostrils */}
+      <ellipse cx="27.5" cy="47" rx="3" ry="2.2" fill="#E8A090"/>
+      <ellipse cx="36.5" cy="47" rx="3" ry="2.2" fill="#E8A090"/>
+      {/* Eyes */}
+      <circle cx="22" cy="30" r="5" fill="white"/>
+      <circle cx="42" cy="30" r="5" fill="white"/>
+      <circle cx="22.3" cy="30.3" r="3.2" fill="#2d1a0e"/>
+      <circle cx="42.3" cy="30.3" r="3.2" fill="#2d1a0e"/>
+      <circle cx="23.8" cy="28.8" r="1.2" fill="white"/>
+      <circle cx="43.8" cy="28.8" r="1.2" fill="white"/>
+      {/* Long lashes */}
+      <line x1="18" y1="25.5" x2="16" y2="23" stroke="#2d1a0e" strokeWidth="1.2" strokeLinecap="round"/>
+      <line x1="20.5" y1="24.8" x2="19.5" y2="22" stroke="#2d1a0e" strokeWidth="1.2" strokeLinecap="round"/>
+      <line x1="38" y1="25.5" x2="36" y2="23" stroke="#2d1a0e" strokeWidth="1.2" strokeLinecap="round"/>
+      <line x1="40.5" y1="24.8" x2="39.5" y2="22" stroke="#2d1a0e" strokeWidth="1.2" strokeLinecap="round"/>
+      {/* Smile */}
+      <path d="M26 51 Q32 56 38 51" stroke="#E8A090" strokeWidth="1.5" strokeLinecap="round" fill="none"/>
+    </svg>
+  );
+}
+
+const CHARACTERS: CharacterDef[] = [
+  { id: "duck", name: "Duck", label: "🦆 Duck", bg: "#FFD93D22", Icon: DuckIcon },
+  { id: "dog", name: "Dog", label: "🐶 Dog", bg: "#D9935A22", Icon: DogIcon },
+  { id: "cat", name: "Cat", label: "🐱 Cat", bg: "#C8C8DC22", Icon: CatIcon },
+  { id: "capybara", name: "Capybara", label: "🦫 Capybara", bg: "#A8785022", Icon: CapybaraIcon },
+  { id: "cow", name: "Cow", label: "🐄 Cow", bg: "#f0f0f022", Icon: CowIcon },
+];
 
 interface RankTier {
   name: string;
@@ -172,18 +355,21 @@ function AttributeBar({ label, value, color, delay = 0 }: {
 /* ── FIFA-style Player Card ────────────────────────────────────── */
 function PlayerCard({
   name, overall, tier, level, consistency, focus, momentum,
+  characterId, onChangeCharacter,
 }: {
   name: string; overall: number; tier: RankTier; level: number;
   consistency: number; focus: number; momentum: number;
+  characterId: string | null;
+  onChangeCharacter: () => void;
 }) {
-  const initials = name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
+  const character = CHARACTERS.find((c) => c.id === characterId) ?? null;
 
   return (
     <div
       className="relative select-none"
       style={{
         width: 190,
-        height: 280,
+        height: 290,
         borderRadius: 16,
         background: tier.cardGradient,
         border: `1.5px solid ${tier.borderColor}`,
@@ -213,24 +399,49 @@ function PlayerCard({
         </div>
       </div>
 
-      {/* Avatar */}
-      <div className="flex justify-center mt-3">
-        <div
-          className="w-16 h-16 rounded-full flex items-center justify-center text-xl font-black"
-          style={{
-            background: `radial-gradient(circle, ${tier.borderColor}30, ${tier.borderColor}08)`,
-            border: `2px solid ${tier.borderColor}60`,
-            color: tier.textAccent,
-            boxShadow: tier.glowStyle !== "none" ? `0 0 20px ${tier.borderColor}30` : undefined,
-            fontFamily: "'Fraunces', serif",
-          }}
+      {/* Avatar — character or initials */}
+      <div className="flex justify-center mt-2">
+        <button
+          onClick={onChangeCharacter}
+          className="group relative"
+          title="Change character"
+          style={{ background: "none", border: "none", padding: 0, cursor: "pointer" }}
         >
-          {initials || "?"}
-        </div>
+          <div
+            className="w-[68px] h-[68px] rounded-full overflow-hidden flex items-center justify-center"
+            style={{
+              background: character
+                ? character.bg
+                : `radial-gradient(circle, ${tier.borderColor}30, ${tier.borderColor}08)`,
+              border: `2px solid ${tier.borderColor}60`,
+              boxShadow: tier.glowStyle !== "none" ? `0 0 20px ${tier.borderColor}30` : undefined,
+            }}
+          >
+            {character ? (
+              <div className="w-full h-full p-1">
+                <character.Icon />
+              </div>
+            ) : (
+              <span
+                className="text-xl font-black"
+                style={{ color: tier.textAccent, fontFamily: "'Fraunces', serif" }}
+              >
+                {name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "?"}
+              </span>
+            )}
+          </div>
+          {/* Edit overlay on hover */}
+          <div
+            className="absolute inset-0 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+            style={{ background: "rgba(0,0,0,0.55)" }}
+          >
+            <Pencil size={14} color="white" />
+          </div>
+        </button>
       </div>
 
       {/* Name */}
-      <div className="text-center mt-3 px-2">
+      <div className="text-center mt-2 px-2">
         <div
           className="text-sm font-bold tracking-wide truncate"
           style={{ color: "rgba(255,255,255,0.95)", fontFamily: "'Fraunces', serif" }}
@@ -273,6 +484,84 @@ function PlayerCard({
         />
       )}
     </div>
+  );
+}
+
+/* ── Character Picker ──────────────────────────────────────────── */
+function CharacterPicker({
+  selected,
+  onSelect,
+  onClose,
+  tier,
+}: {
+  selected: string | null;
+  onSelect: (id: string) => void;
+  onClose: () => void;
+  tier: RankTier;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -8, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -8, scale: 0.96 }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
+      className="rounded-2xl border p-5"
+      style={{
+        background: "hsl(var(--card))",
+        border: `1px solid ${tier.borderColor}50`,
+        boxShadow: `0 8px 40px rgba(0,0,0,0.5), 0 0 24px ${tier.borderColor}20`,
+        width: 340,
+      }}
+    >
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <p className="text-[10px] font-bold tracking-wider uppercase text-muted-foreground mb-0.5">Customise</p>
+          <p className="text-sm font-bold text-foreground">Choose your character</p>
+        </div>
+        <button
+          onClick={onClose}
+          className="w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+        >
+          <X size={14} />
+        </button>
+      </div>
+      <div className="grid grid-cols-5 gap-2">
+        {CHARACTERS.map((char) => {
+          const isSelected = selected === char.id;
+          return (
+            <button
+              key={char.id}
+              onClick={() => onSelect(char.id)}
+              className="flex flex-col items-center gap-1.5 group"
+            >
+              <div
+                className="w-14 h-14 rounded-xl overflow-hidden flex items-center justify-center transition-all duration-150"
+                style={{
+                  background: char.bg,
+                  border: isSelected
+                    ? `2px solid ${tier.borderColor}`
+                    : "2px solid transparent",
+                  boxShadow: isSelected
+                    ? `0 0 14px ${tier.borderColor}60`
+                    : "0 0 0 1px rgba(255,255,255,0.08)",
+                  transform: isSelected ? "scale(1.08)" : undefined,
+                }}
+              >
+                <div className="w-full h-full p-1">
+                  <char.Icon />
+                </div>
+              </div>
+              <span
+                className="text-[10px] font-semibold transition-colors"
+                style={{ color: isSelected ? tier.textAccent : "hsl(var(--muted-foreground))" }}
+              >
+                {char.name}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </motion.div>
   );
 }
 
@@ -576,7 +865,17 @@ const PREV_LEVEL_KEY = "pulse_rank_level";
 
 export default function Rank() {
   const [showLevelUp, setShowLevelUp] = useState(false);
+  const [showCharacterPicker, setShowCharacterPicker] = useState(false);
+  const [selectedCharacter, setSelectedCharacter] = useState<string | null>(
+    () => localStorage.getItem(CHARACTER_KEY)
+  );
   const levelRef = useRef(0);
+
+  const handleSelectCharacter = useCallback((id: string) => {
+    setSelectedCharacter(id);
+    localStorage.setItem(CHARACTER_KEY, id);
+    setShowCharacterPicker(false);
+  }, []);
 
   const { data: summary, isLoading } = useGetDashboardSummary();
   const { data: profile } = useGetProfile();
@@ -655,16 +954,30 @@ export default function Rank() {
                   transition={{ duration: 0.5 }}
                   className="flex gap-10 items-start flex-wrap"
                 >
-                  {/* FIFA Card */}
-                  <PlayerCard
-                    name={name}
-                    overall={stats.overall}
-                    tier={tier}
-                    level={level}
-                    consistency={stats.consistency}
-                    focus={stats.focus}
-                    momentum={stats.momentum}
-                  />
+                  {/* FIFA Card + character picker */}
+                  <div className="flex flex-col gap-3">
+                    <PlayerCard
+                      name={name}
+                      overall={stats.overall}
+                      tier={tier}
+                      level={level}
+                      consistency={stats.consistency}
+                      focus={stats.focus}
+                      momentum={stats.momentum}
+                      characterId={selectedCharacter}
+                      onChangeCharacter={() => setShowCharacterPicker((v) => !v)}
+                    />
+                    <AnimatePresence>
+                      {showCharacterPicker && (
+                        <CharacterPicker
+                          selected={selectedCharacter}
+                          onSelect={handleSelectCharacter}
+                          onClose={() => setShowCharacterPicker(false)}
+                          tier={tier}
+                        />
+                      )}
+                    </AnimatePresence>
+                  </div>
 
                   {/* Attribute bars */}
                   <div className="flex-1 min-w-[280px]">
