@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, type FormEvent } from "react";
 import {
   useGetTasks,
   useGetProfile,
@@ -9,6 +9,7 @@ import {
   useUpdateTask,
   useDeleteTask,
   useAddManualTask,
+  useDeleteHabit,
   getGetTasksQueryKey,
   useGetHabits,
   useGetHabitLogs,
@@ -689,6 +690,7 @@ export default function Plan() {
   const { data: habitLogs = [] } = useGetHabitLogs({ days: 1 });
   const toggleHabit = useToggleHabit();
   const createHabit = useCreateHabit();
+  const deleteHabit = useDeleteHabit();
   const [newHabitInput, setNewHabitInput] = useState("");
   const [addingHabit, setAddingHabit] = useState(false);
   const todayStr = format(new Date(), "yyyy-MM-dd");
@@ -866,6 +868,30 @@ export default function Plan() {
       queryClient.invalidateQueries({ queryKey: getGetTasksQueryKey({ date: today }) });
     } catch {
       toast({ title: "Failed to swap subject", variant: "destructive" });
+    }
+  };
+
+  const handleCreateHabit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = newHabitInput.trim();
+    if (!name) return;
+    try {
+      await createHabit.mutateAsync({ data: { name, frequency: "daily" } });
+      queryClient.invalidateQueries({ queryKey: getGetHabitsQueryKey() });
+      setNewHabitInput("");
+      setAddingHabit(false);
+    } catch {
+      toast({ title: "Failed to add habit", variant: "destructive" });
+    }
+  };
+
+  const handleDeleteHabit = async (id: number) => {
+    try {
+      await deleteHabit.mutateAsync({ id });
+      queryClient.invalidateQueries({ queryKey: getGetHabitsQueryKey() });
+      queryClient.invalidateQueries({ queryKey: getGetHabitLogsQueryKey() });
+    } catch {
+      toast({ title: "Failed to remove habit", variant: "destructive" });
     }
   };
 
@@ -1220,18 +1246,26 @@ export default function Plan() {
                   <div className="rounded-lg border border-border bg-card p-4">
                     <div className="flex items-center justify-between mb-3">
                       <p className="editorial-label">Daily Habits</p>
-                      {habits.length > 0 && (
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          {habits.filter((h) => completedHabitsToday.has(h.id)).length}/{habits.length}
-                        </span>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {habits.length > 0 && (
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            {habits.filter((h) => completedHabitsToday.has(h.id)).length}/{habits.length}
+                          </span>
+                        )}
+                        <button
+                          onClick={() => setAddingHabit((v) => !v)}
+                          className="text-xs font-medium px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
+                        >
+                          {addingHabit ? "Close" : "+ Add"}
+                        </button>
+                      </div>
                     </div>
                     {habits.length > 0 && (
                       <ul className="space-y-2 mb-3">
                         {habits.map((habit) => {
                           const done = completedHabitsToday.has(habit.id);
                           return (
-                            <li key={habit.id}>
+                            <li key={habit.id} className="flex items-center gap-2.5 group py-0.5">
                               <button
                                 onClick={async () => {
                                   try {
@@ -1240,41 +1274,37 @@ export default function Plan() {
                                   } catch {}
                                 }}
                                 className={cn(
-                                  "w-full flex items-center gap-2.5 text-left py-0.5 transition-colors group",
+                                  "flex flex-1 items-center gap-2.5 text-left transition-colors",
                                   done ? "text-muted-foreground" : "text-foreground hover:text-primary"
                                 )}
                               >
-                                <div className={cn(
-                                  "w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-all",
-                                  done
-                                    ? "bg-[hsl(156_18%_20%)] border-[hsl(156_18%_30%)]"
-                                    : "border-border group-hover:border-primary/50"
-                                )}>
+                                <div
+                                  className={cn(
+                                    "w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-all",
+                                    done
+                                      ? "bg-[hsl(156_18%_20%)] border-[hsl(156_18%_30%)]"
+                                      : "border-border group-hover:border-primary/50"
+                                  )}
+                                >
                                   {done && <Check className="w-2.5 h-2.5 text-[hsl(156_18%_65%)]" />}
                                 </div>
                                 <span className={cn("text-sm leading-snug", done && "line-through opacity-60")}>{habit.name}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteHabit(habit.id)}
+                                className="text-muted-foreground hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
+                                aria-label={`Remove ${habit.name}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </li>
                           );
                         })}
                       </ul>
                     )}
-                    {/* Inline add habit */}
                     {addingHabit ? (
-                      <form
-                        onSubmit={async (e) => {
-                          e.preventDefault();
-                          const name = newHabitInput.trim();
-                          if (!name) return;
-                          try {
-                            await createHabit.mutateAsync({ name, frequency: "daily" });
-                            queryClient.invalidateQueries({ queryKey: getGetHabitsQueryKey() });
-                            setNewHabitInput("");
-                            setAddingHabit(false);
-                          } catch {}
-                        }}
-                        className="flex gap-1.5"
-                      >
+                      <form onSubmit={handleCreateHabit} className="flex gap-1.5">
                         <input
                           autoFocus
                           value={newHabitInput}
