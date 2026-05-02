@@ -174,13 +174,23 @@ ${struggling.length > 0 ? `→ Prioritize these struggle topics: ${struggling.jo
 `;
   }
 
+  const minFocusTasksPerSubject = 2;
   const focusBlock = focusedSubjects.length > 0
     ? `
-=== STUDENT-SELECTED SUBJECT PRIORITY ===
-These are the user's chosen focus subjects for today. They come FIRST in the study plan unless a critical deadline overrides them.
-${focusedSubjects.map((subject, index) => `${index + 1}. ${subject}`).join("\n")}
-→ Include these subjects in the plan with the earliest and strongest study sessions.
-→ If one of these subjects has urgent deadlines or weak chapters, prioritize those specific topics even more.
+╔══════════════════════════════════════════════════════════╗
+║       HARD RULE — STUDENT'S CHOSEN FOCUS SUBJECTS        ║
+╚══════════════════════════════════════════════════════════╝
+The student explicitly selected these subjects to study today:
+${focusedSubjects.map((s, i) => `  ${i + 1}. ${s}`).join("\n")}
+
+YOU MUST FOLLOW THESE RULES WITHOUT EXCEPTION (unless a CRITICAL same-day deadline overrides):
+• Each focus subject above MUST appear in AT LEAST ${minFocusTasksPerSubject} separate study tasks.
+• The FIRST study task in the plan MUST be one of these focus subjects.
+• At minimum 60% of all study-type tasks must cover these subjects combined.
+• Do NOT balance across other subjects at the expense of these — other subjects get the remaining slots only.
+• Use specific, targeted task titles for these subjects (not generic "review" tasks).
+${focusedStruggling.length > 0 ? `• For focus subjects with weak chapters listed below, target those chapters specifically.` : ""}
+══════════════════════════════════════════════════════════
 `
     : "";
 
@@ -223,7 +233,7 @@ ${focusedSubjects.map((subject, index) => `${index + 1}. ${subject}`).join("\n")
     })
     .join("\n");
 
-  const prompt = `You are an expert student productivity coach. Generate a personalized daily study plan for ${ctx.name}.
+  const prompt = `${focusedSubjects.length > 0 && criticalDeadlines.length === 0 ? `SYSTEM CONSTRAINT (non-negotiable): The student chose to focus on [${focusedSubjects.join(", ")}] today. Every study task in the first half of the plan MUST be for one of these subjects. At least ${minFocusTasksPerSubject} study tasks per focus subject are required.\n\n` : ""}You are an expert student productivity coach. Generate a personalized daily study plan for ${ctx.name}.
 ${focusBlock}
 ${urgencyBlock}
 Student Profile:
@@ -234,7 +244,7 @@ Student Profile:
 - Daily study hours: ${ctx.dailyStudyHours} (${studyMinutes} minutes total)
 - Today's date: ${ctx.date} (${ctx.dayOfWeek})
 - Today's mood: ${ctx.mood}
-${focusedSubjects.length > 0 ? `\n🎯 STUDENT'S SPECIFIC FOCUS FOR TODAY: ${focusedSubjects.join(", ")}\n→ These subjects must appear at the top of the plan. Include at least 1-2 targeted sessions for each focus subject unless a critical deadline overrides this.` : ""}
+${focusedSubjects.length > 0 ? `\n🎯 MANDATORY FOCUS SUBJECTS: ${focusedSubjects.join(", ")}\n→ MINIMUM ${minFocusTasksPerSubject} dedicated study tasks per subject above — no exceptions.\n→ First study task in the plan MUST be one of these subjects.\n→ Other subjects fill remaining slots only after focus subjects are covered.` : ""}
 ${subjectPriority.length > 0 ? `\nSubject priority ranking (highest first): ${subjectPriority.join(" > ")}` : ""}
 ${marksInfo ? `\nAcademic performance:\n${marksInfo}` : ""}
 ${strugglingInfo ? `\nStruggling chapters (include targeted tasks for these):\n${strugglingInfo}` : ""}
@@ -252,6 +262,7 @@ Task duration guidelines based on ${ctx.dailyStudyHours}h study day:
 - Total study time across all tasks should roughly equal ${studyMinutes} minutes
 
 ${urgentDeadlines.length > 0 ? "CRITICAL INSTRUCTION: The urgency block above overrides normal subject balancing. The deadline priorities MUST be respected exactly." : ""}
+${focusedSubjects.length > 0 && criticalDeadlines.length === 0 ? `VERIFICATION STEP: Before finalising your JSON, count the study tasks for each focus subject. If any focus subject has fewer than ${minFocusTasksPerSubject} study tasks, add more before returning. Do not return until this is satisfied.` : ""}
 ${strugglingInfo && urgentDeadlines.length === 0 ? "IMPORTANT: Include focused tasks for the struggling chapters listed above — use targeted practice, concept review, or worked examples for those specific topics." : ""}
 
 Return ONLY a valid JSON array with no other text:
@@ -274,14 +285,73 @@ Return ONLY a valid JSON array with no other text:
 
   const responseText = message.content[0].type === "text" ? message.content[0].text : "";
 
+  let tasks: TaskInput[];
   try {
     const jsonMatch = responseText.match(/\[[\s\S]*\]/);
     if (!jsonMatch) throw new Error("No JSON array found in response");
-    return JSON.parse(jsonMatch[0]) as TaskInput[];
+    tasks = JSON.parse(jsonMatch[0]) as TaskInput[];
   } catch (err) {
     logger.error({ err, responseText }, "Failed to parse plan from AI");
     return getFallbackPlan(ctx.mood, ctx.dailyStudyHours);
   }
+
+  // ── Post-processing: enforce focus subject minimum task counts ──
+  if (focusedSubjects.length > 0 && criticalDeadlines.length === 0) {
+    const sessionDuration = Math.max(minSession, Math.round((minSession + maxSession) / 2));
+    const difficulty: TaskInput["difficulty"] = ctx.mood === "motivated" ? "hard" : ctx.mood === "tired" || ctx.mood === "stressed" ? "easy" : "medium";
+
+    for (const subject of focusedSubjects) {
+      const count = tasks.filter(
+        (t) => t.type === "study" && subjectMatches(t.subject, subject)
+      ).length;
+      const missing = minFocusTasksPerSubject - count;
+      if (missing <= 0) continue;
+
+      const weakChapters = ctx.subjectChapters[subject]
+        ?? Object.entries(ctx.subjectChapters).find(([k]) => subjectMatches(k, subject))?.[1]
+        ?? [];
+
+      for (let i = 0; i < missing; i++) {
+        const injected: TaskInput = {
+          title: weakChapters.length > 0
+            ? `${subject}: targeted practice — ${weakChapters[i % weakChapters.length]}`
+            : `${subject}: focused study session`,
+          subject,
+          type: "study",
+          duration_minutes: sessionDuration,
+          difficulty,
+          description: weakChapters.length > 0
+            ? `Targeted revision of ${weakChapters[i % weakChapters.length]} in ${subject}.`
+            : `Focused study block for ${subject} covering key topics and problem practice.`,
+        };
+        // Insert after the first break/wellbeing or at position 0 if plan starts with a study block
+        const insertAt = tasks.findIndex((t, idx) => idx > 0 && t.type === "study");
+        if (insertAt > 0) {
+          tasks.splice(insertAt, 0, injected);
+        } else {
+          tasks.unshift(injected);
+        }
+      }
+      logger.info({ subject, missing }, "Injected missing focus subject tasks");
+    }
+
+    // Ensure the first study task is a focus subject task
+    const firstStudyIdx = tasks.findIndex((t) => t.type === "study");
+    if (firstStudyIdx > 0) {
+      const isFocused = focusedSubjects.some((s) => subjectMatches(tasks[firstStudyIdx].subject, s));
+      if (!isFocused) {
+        const laterFocusIdx = tasks.findIndex(
+          (t, idx) => idx > firstStudyIdx && t.type === "study" && focusedSubjects.some((s) => subjectMatches(t.subject, s))
+        );
+        if (laterFocusIdx > firstStudyIdx) {
+          const [moved] = tasks.splice(laterFocusIdx, 1);
+          tasks.splice(firstStudyIdx, 0, moved);
+        }
+      }
+    }
+  }
+
+  return tasks;
 }
 
 export async function generateSwapTask(
