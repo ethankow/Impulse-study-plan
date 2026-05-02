@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { CalendarDays, MessageSquare, BarChart2, Zap, Settings, BookOpen, Calendar, Sun, Moon, Trophy, ClipboardList } from "lucide-react";
+import { CalendarDays, MessageSquare, BarChart2, Zap, Settings, BookOpen, Calendar, Sun, Moon, Trophy, ClipboardList, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
 import { SettingsPanel } from "@/components/settings-panel";
 
 const NAV_ITEMS = [
-  { href: "/", icon: Zap, label: "Check In" },
   { href: "/plan", icon: CalendarDays, label: "Study Plan" },
   { href: "/calendar", icon: Calendar, label: "Calendar" },
   { href: "/subjects", icon: BookOpen, label: "Subjects" },
@@ -124,6 +123,25 @@ export function SidebarNav() {
 
         {/* Bottom: gear icon + footer */}
         <div className="px-3 pb-5 pt-3" style={{ borderTop: "1px solid hsl(var(--sidebar-border))" }}>
+          <button
+            onClick={() => setSettingsOpen(true)}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium cursor-pointer mb-2"
+            style={{
+              color: "hsl(var(--muted-foreground))",
+              transition: "color 150ms ease, background 150ms ease",
+            }}
+            onMouseEnter={(e) => {
+              (e.currentTarget as HTMLButtonElement).style.color = "hsl(var(--foreground))";
+              (e.currentTarget as HTMLButtonElement).style.background = "hsl(var(--sidebar-accent))";
+            }}
+            onMouseLeave={(e) => {
+              (e.currentTarget as HTMLButtonElement).style.color = "hsl(var(--muted-foreground))";
+              (e.currentTarget as HTMLButtonElement).style.background = "transparent";
+            }}
+          >
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            <span>Check In</span>
+          </button>
           <button
             onClick={() => setSettingsOpen(true)}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium cursor-pointer"

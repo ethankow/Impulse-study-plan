@@ -40,6 +40,24 @@ interface PlanContext {
   focusSubjects?: string[];
 }
 
+function normalizeSubject(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function subjectMatches(a: string, b: string) {
+  const na = normalizeSubject(a);
+  const nb = normalizeSubject(b);
+  return na === nb || na.includes(nb) || nb.includes(na);
+}
+
+function uniqueSubjects(subjects: string[]) {
+  const out: string[] = [];
+  for (const subject of subjects) {
+    if (!out.some((existing) => subjectMatches(existing, subject))) out.push(subject);
+  }
+  return out;
+}
+
 function parseDeadline(deadline: string): { date: string; name: string } | null {
   const match = deadline.match(/^(\d{4}-\d{2}-\d{2})\s*[·•]\s*(.+)$/);
   if (!match) return null;
@@ -114,6 +132,14 @@ export async function generateDailyPlan(ctx: PlanContext): Promise<TaskInput[]> 
   const criticalDeadlines = urgentDeadlines.filter((d) => d.tier === "critical");
   const highDeadlines = urgentDeadlines.filter((d) => d.tier === "high");
   const elevatedDeadlines = urgentDeadlines.filter((d) => d.tier === "elevated");
+  const focusedSubjects = uniqueSubjects(ctx.focusSubjects ?? []);
+  const focusedStruggling = focusedSubjects
+    .map((subject) => ({
+      subject,
+      chapters: ctx.subjectChapters[subject] ?? Object.entries(ctx.subjectChapters).find(([key]) => subjectMatches(key, subject))?.[1] ?? [],
+      goal: ctx.subjectGoals[subject] ?? Object.entries(ctx.subjectGoals).find(([key]) => subjectMatches(key, subject))?.[1] ?? null,
+    }))
+    .filter((item) => item.chapters.length > 0 || item.goal !== null);
 
   let urgencyBlock = "";
   if (urgentDeadlines.length > 0) {
@@ -148,8 +174,23 @@ ${struggling.length > 0 ? `→ Prioritize these struggle topics: ${struggling.jo
 `;
   }
 
+  const focusBlock = focusedSubjects.length > 0
+    ? `
+=== STUDENT-SELECTED SUBJECT PRIORITY ===
+These are the user's chosen focus subjects for today. They come FIRST in the study plan unless a critical deadline overrides them.
+${focusedSubjects.map((subject, index) => `${index + 1}. ${subject}`).join("\n")}
+→ Include these subjects in the plan with the earliest and strongest study sessions.
+→ If one of these subjects has urgent deadlines or weak chapters, prioritize those specific topics even more.
+`
+    : "";
+
   // ── Subject priority ranking ─────────────────────────────────
   const subjectPriority: string[] = [];
+  for (const subject of focusedSubjects) {
+    if (!subjectPriority.some((existing) => subjectMatches(existing, subject))) {
+      subjectPriority.unshift(subject);
+    }
+  }
   for (const d of urgentDeadlines) {
     if (d.subject && !subjectPriority.includes(d.subject)) {
       subjectPriority.push(d.subject);
@@ -183,6 +224,7 @@ ${struggling.length > 0 ? `→ Prioritize these struggle topics: ${struggling.jo
     .join("\n");
 
   const prompt = `You are an expert student productivity coach. Generate a personalized daily study plan for ${ctx.name}.
+${focusBlock}
 ${urgencyBlock}
 Student Profile:
 - Academic level: ${ctx.level}
@@ -192,10 +234,11 @@ Student Profile:
 - Daily study hours: ${ctx.dailyStudyHours} (${studyMinutes} minutes total)
 - Today's date: ${ctx.date} (${ctx.dayOfWeek})
 - Today's mood: ${ctx.mood}
-${ctx.focusSubjects && ctx.focusSubjects.length > 0 ? `\n🎯 STUDENT'S SPECIFIC FOCUS FOR TODAY: ${ctx.focusSubjects.join(", ")}\n→ Heavily prioritise these subjects in the plan. Include at least 1-2 targeted sessions for each focus subject unless a critical deadline overrides this.` : ""}
+${focusedSubjects.length > 0 ? `\n🎯 STUDENT'S SPECIFIC FOCUS FOR TODAY: ${focusedSubjects.join(", ")}\n→ These subjects must appear at the top of the plan. Include at least 1-2 targeted sessions for each focus subject unless a critical deadline overrides this.` : ""}
 ${subjectPriority.length > 0 ? `\nSubject priority ranking (highest first): ${subjectPriority.join(" > ")}` : ""}
 ${marksInfo ? `\nAcademic performance:\n${marksInfo}` : ""}
 ${strugglingInfo ? `\nStruggling chapters (include targeted tasks for these):\n${strugglingInfo}` : ""}
+${focusedStruggling.length > 0 ? `\nFocus subjects with weak areas:\n${focusedStruggling.map((item) => `${item.subject}: ${item.chapters.length > 0 ? item.chapters.join(", ") : "below target / needs review"}`).join("\n")}` : ""}
 
 Mood guidance: ${moodGuidance[ctx.mood] || moodGuidance.neutral}
 
