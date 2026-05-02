@@ -175,22 +175,24 @@ ${struggling.length > 0 ? `→ Prioritize these struggle topics: ${struggling.jo
   }
 
   const minFocusTasksPerSubject = 2;
+  const focusOnlyMode = focusedSubjects.length > 0 && criticalDeadlines.length === 0;
   const focusBlock = focusedSubjects.length > 0
     ? `
-╔══════════════════════════════════════════════════════════╗
-║       HARD RULE — STUDENT'S CHOSEN FOCUS SUBJECTS        ║
-╚══════════════════════════════════════════════════════════╝
-The student explicitly selected these subjects to study today:
+╔══════════════════════════════════════════════════════════════╗
+║   EXCLUSIVE FOCUS MODE — STUDENT SELECTED SPECIFIC SUBJECTS  ║
+╚══════════════════════════════════════════════════════════════╝
+The student chose to study ONLY these subjects today:
 ${focusedSubjects.map((s, i) => `  ${i + 1}. ${s}`).join("\n")}
 
-YOU MUST FOLLOW THESE RULES WITHOUT EXCEPTION (unless a CRITICAL same-day deadline overrides):
-• Each focus subject above MUST appear in AT LEAST ${minFocusTasksPerSubject} separate study tasks.
-• The FIRST study task in the plan MUST be one of these focus subjects.
-• At minimum 60% of all study-type tasks must cover these subjects combined.
-• Do NOT balance across other subjects at the expense of these — other subjects get the remaining slots only.
-• Use specific, targeted task titles for these subjects (not generic "review" tasks).
-${focusedStruggling.length > 0 ? `• For focus subjects with weak chapters listed below, target those chapters specifically.` : ""}
-══════════════════════════════════════════════════════════
+ABSOLUTE RULES — NO EXCEPTIONS:
+• ALL study tasks MUST be for one of the subjects listed above. NO OTHER SUBJECTS may appear in any study task.
+• Do NOT include study tasks for any subject not in the list above — not even subjects with deadlines or weak grades.
+• Breaks (type: "break") and wellbeing tasks (type: "wellbeing") are allowed freely.
+• Each focus subject MUST appear in AT LEAST ${minFocusTasksPerSubject} study tasks.
+• The first task in the plan MUST be a study task for one of these focus subjects.
+• Vary the topics across sessions — don't repeat the exact same task twice.
+${focusedStruggling.length > 0 ? `• These focus subjects have flagged weak chapters — target them specifically: ${focusedStruggling.map((f) => `${f.subject} (${f.chapters.join(", ")})`).join("; ")}` : ""}
+══════════════════════════════════════════════════════════════
 `
     : "";
 
@@ -233,22 +235,21 @@ ${focusedStruggling.length > 0 ? `• For focus subjects with weak chapters list
     })
     .join("\n");
 
-  const prompt = `${focusedSubjects.length > 0 && criticalDeadlines.length === 0 ? `SYSTEM CONSTRAINT (non-negotiable): The student chose to focus on [${focusedSubjects.join(", ")}] today. Every study task in the first half of the plan MUST be for one of these subjects. At least ${minFocusTasksPerSubject} study tasks per focus subject are required.\n\n` : ""}You are an expert student productivity coach. Generate a personalized daily study plan for ${ctx.name}.
+  const prompt = `${focusOnlyMode ? `SYSTEM CONSTRAINT (absolute): The student is in EXCLUSIVE FOCUS MODE for [${focusedSubjects.join(", ")}]. Study tasks MUST contain ONLY these subjects — zero exceptions. Any study task with a different subject is invalid.\n\n` : ""}You are an expert student productivity coach. Generate a personalized daily study plan for ${ctx.name}.
 ${focusBlock}
-${urgencyBlock}
+${!focusOnlyMode ? urgencyBlock : ""}
 Student Profile:
 - Academic level: ${ctx.level}
-- Subjects: ${ctx.subjects.join(", ")}
+- Subjects: ${focusOnlyMode ? focusedSubjects.join(", ") + " (ONLY — exclusive focus day)" : ctx.subjects.join(", ")}
 - Goals: ${ctx.goals.join(", ")}
-- All deadlines: ${ctx.deadlines.length > 0 ? ctx.deadlines.join(" | ") : "None"}
 - Daily study hours: ${ctx.dailyStudyHours} (${studyMinutes} minutes total)
 - Today's date: ${ctx.date} (${ctx.dayOfWeek})
 - Today's mood: ${ctx.mood}
-${focusedSubjects.length > 0 ? `\n🎯 MANDATORY FOCUS SUBJECTS: ${focusedSubjects.join(", ")}\n→ MINIMUM ${minFocusTasksPerSubject} dedicated study tasks per subject above — no exceptions.\n→ First study task in the plan MUST be one of these subjects.\n→ Other subjects fill remaining slots only after focus subjects are covered.` : ""}
-${subjectPriority.length > 0 ? `\nSubject priority ranking (highest first): ${subjectPriority.join(" > ")}` : ""}
-${marksInfo ? `\nAcademic performance:\n${marksInfo}` : ""}
-${strugglingInfo ? `\nStruggling chapters (include targeted tasks for these):\n${strugglingInfo}` : ""}
-${focusedStruggling.length > 0 ? `\nFocus subjects with weak areas:\n${focusedStruggling.map((item) => `${item.subject}: ${item.chapters.length > 0 ? item.chapters.join(", ") : "below target / needs review"}`).join("\n")}` : ""}
+${focusOnlyMode ? `\n🎯 EXCLUSIVE FOCUS: ${focusedSubjects.join(", ")}\n→ Study tasks = ONLY the above. Breaks and wellbeing are free.\n→ Spread study tasks evenly across the focus subjects.\n→ Minimum ${minFocusTasksPerSubject} tasks per focus subject.` : ""}
+${!focusOnlyMode && subjectPriority.length > 0 ? `\nSubject priority ranking (highest first): ${subjectPriority.join(" > ")}` : ""}
+${!focusOnlyMode && marksInfo ? `\nAcademic performance:\n${marksInfo}` : ""}
+${!focusOnlyMode && strugglingInfo ? `\nStruggling chapters (include targeted tasks for these):\n${strugglingInfo}` : ""}
+${focusOnlyMode && focusedStruggling.length > 0 ? `\nWeak chapters for focus subjects (prioritise these):\n${focusedStruggling.map((item) => `${item.subject}: ${item.chapters.join(", ")}`).join("\n")}` : ""}
 
 Mood guidance: ${moodGuidance[ctx.mood] || moodGuidance.neutral}
 
@@ -261,9 +262,9 @@ Task duration guidelines based on ${ctx.dailyStudyHours}h study day:
 - Wellbeing tasks: 5-10 minutes
 - Total study time across all tasks should roughly equal ${studyMinutes} minutes
 
-${urgentDeadlines.length > 0 ? "CRITICAL INSTRUCTION: The urgency block above overrides normal subject balancing. The deadline priorities MUST be respected exactly." : ""}
-${focusedSubjects.length > 0 && criticalDeadlines.length === 0 ? `VERIFICATION STEP: Before finalising your JSON, count the study tasks for each focus subject. If any focus subject has fewer than ${minFocusTasksPerSubject} study tasks, add more before returning. Do not return until this is satisfied.` : ""}
-${strugglingInfo && urgentDeadlines.length === 0 ? "IMPORTANT: Include focused tasks for the struggling chapters listed above — use targeted practice, concept review, or worked examples for those specific topics." : ""}
+${!focusOnlyMode && urgentDeadlines.length > 0 ? "CRITICAL INSTRUCTION: The urgency block above overrides normal subject balancing. The deadline priorities MUST be respected exactly." : ""}
+${focusOnlyMode ? `FINAL CHECK: Scan every task in your JSON. If any task has type "study" and a subject NOT in [${focusedSubjects.join(", ")}], remove it or change its subject to one of the focus subjects before returning.` : ""}
+${!focusOnlyMode && strugglingInfo && urgentDeadlines.length === 0 ? "IMPORTANT: Include focused tasks for the struggling chapters listed above — use targeted practice, concept review, or worked examples for those specific topics." : ""}
 
 Return ONLY a valid JSON array with no other text:
 [
@@ -295,38 +296,53 @@ Return ONLY a valid JSON array with no other text:
     return getFallbackPlan(ctx.mood, ctx.dailyStudyHours);
   }
 
-  // ── Post-processing: enforce focus subject minimum task counts ──
-  if (focusedSubjects.length > 0 && criticalDeadlines.length === 0) {
+  // ── Post-processing: enforce exclusive focus subject mode ────────
+  if (focusOnlyMode) {
     const sessionDuration = Math.max(minSession, Math.round((minSession + maxSession) / 2));
     const difficulty: TaskInput["difficulty"] = ctx.mood === "motivated" ? "hard" : ctx.mood === "tired" || ctx.mood === "stressed" ? "easy" : "medium";
 
+    // Helper: build a replacement study task for a given focus subject slot
+    const makeTask = (subject: string, slot: number): TaskInput => {
+      const weakChapters =
+        ctx.subjectChapters[subject] ??
+        Object.entries(ctx.subjectChapters).find(([k]) => subjectMatches(k, subject))?.[1] ??
+        [];
+      const chapter = weakChapters.length > 0 ? weakChapters[slot % weakChapters.length] : null;
+      return {
+        title: chapter ? `${subject}: practice — ${chapter}` : `${subject}: focused study session`,
+        subject,
+        type: "study",
+        duration_minutes: sessionDuration,
+        difficulty,
+        description: chapter
+          ? `Targeted revision of ${chapter} in ${subject}.`
+          : `Focused study block for ${subject} covering key topics and problem practice.`,
+      };
+    };
+
+    // Step 1 — Remove every study task whose subject is NOT a focus subject
+    let replacementSlot = 0;
+    tasks = tasks.map((t) => {
+      if (t.type !== "study") return t;
+      const isAllowed = focusedSubjects.some((s) => subjectMatches(t.subject, s));
+      if (isAllowed) return t;
+      // Replace with a focus subject task (round-robin across focus subjects)
+      const replacement = makeTask(focusedSubjects[replacementSlot % focusedSubjects.length], replacementSlot);
+      replacementSlot++;
+      logger.info({ removed: t.subject, replaced_with: replacement.subject }, "Replaced off-focus study task");
+      return replacement;
+    });
+
+    // Step 2 — Ensure each focus subject has at least minFocusTasksPerSubject study tasks
     for (const subject of focusedSubjects) {
-      const count = tasks.filter(
-        (t) => t.type === "study" && subjectMatches(t.subject, subject)
-      ).length;
+      const count = tasks.filter((t) => t.type === "study" && subjectMatches(t.subject, subject)).length;
       const missing = minFocusTasksPerSubject - count;
       if (missing <= 0) continue;
-
-      const weakChapters = ctx.subjectChapters[subject]
-        ?? Object.entries(ctx.subjectChapters).find(([k]) => subjectMatches(k, subject))?.[1]
-        ?? [];
-
       for (let i = 0; i < missing; i++) {
-        const injected: TaskInput = {
-          title: weakChapters.length > 0
-            ? `${subject}: targeted practice — ${weakChapters[i % weakChapters.length]}`
-            : `${subject}: focused study session`,
-          subject,
-          type: "study",
-          duration_minutes: sessionDuration,
-          difficulty,
-          description: weakChapters.length > 0
-            ? `Targeted revision of ${weakChapters[i % weakChapters.length]} in ${subject}.`
-            : `Focused study block for ${subject} covering key topics and problem practice.`,
-        };
-        // Insert after the first break/wellbeing or at position 0 if plan starts with a study block
-        const insertAt = tasks.findIndex((t, idx) => idx > 0 && t.type === "study");
-        if (insertAt > 0) {
+        const injected = makeTask(subject, i);
+        // Insert at the front so focus subjects lead the plan
+        const insertAt = tasks.findIndex((t) => t.type === "study");
+        if (insertAt >= 0) {
           tasks.splice(insertAt, 0, injected);
         } else {
           tasks.unshift(injected);
@@ -335,19 +351,12 @@ Return ONLY a valid JSON array with no other text:
       logger.info({ subject, missing }, "Injected missing focus subject tasks");
     }
 
-    // Ensure the first study task is a focus subject task
+    // Step 3 — Ensure the very first task (or first study task) is a focus subject
     const firstStudyIdx = tasks.findIndex((t) => t.type === "study");
     if (firstStudyIdx > 0) {
-      const isFocused = focusedSubjects.some((s) => subjectMatches(tasks[firstStudyIdx].subject, s));
-      if (!isFocused) {
-        const laterFocusIdx = tasks.findIndex(
-          (t, idx) => idx > firstStudyIdx && t.type === "study" && focusedSubjects.some((s) => subjectMatches(t.subject, s))
-        );
-        if (laterFocusIdx > firstStudyIdx) {
-          const [moved] = tasks.splice(laterFocusIdx, 1);
-          tasks.splice(firstStudyIdx, 0, moved);
-        }
-      }
+      // Move the first study task to position 0 so the plan opens with work
+      const [first] = tasks.splice(firstStudyIdx, 1);
+      tasks.unshift(first);
     }
   }
 
