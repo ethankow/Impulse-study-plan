@@ -270,6 +270,7 @@ export const SendChatMessageResponse = zod.object({
 export const GeneratePlanBody = zod.object({
   mood: zod.enum(["tired", "stressed", "neutral", "okay", "motivated"]),
   date: zod.string(),
+  focusSubjects: zod.array(zod.string()).optional(),
 });
 
 export const GeneratePlanResponseItem = zod.object({

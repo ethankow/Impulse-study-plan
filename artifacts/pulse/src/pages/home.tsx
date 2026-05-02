@@ -2,11 +2,12 @@ import { useState, useEffect } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useGetProfile, useGetTodayMood, useLogMood, useGeneratePlan } from "@workspace/api-client-react";
 import { Layout } from "@/components/layout";
-import { motion } from "framer-motion";
-import { Loader2 } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Loader2, ChevronRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
+import { cn } from "@/lib/utils";
 
 const MOODS = [
   { value: "motivated", emoji: "🔥", label: "Motivated", sub: "Ready to crush it", color: "bg-primary/8 text-primary border-primary/30 hover:bg-primary/14 hover:border-primary/50", glow: "0 0 20px rgba(0,201,167,0.25)" },
@@ -22,6 +23,10 @@ export default function Home() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isGenerating, setIsGenerating] = useState(false);
+
+  const [step, setStep] = useState<"mood" | "subjects">("mood");
+  const [selectedMood, setSelectedMood] = useState<string>("");
+  const [focusSubjects, setFocusSubjects] = useState<string[]>([]);
 
   const forceCheckin = new URLSearchParams(search).get("force") === "1";
 
@@ -39,12 +44,18 @@ export default function Home() {
     }
   }, [profile, isProfileLoading, todayMood, isMoodLoading, setLocation, isGenerating, forceCheckin]);
 
-  const handleMoodSelect = async (moodValue: string) => {
+  const handleGeneratePlan = async (moodValue: string, subjects: string[]) => {
     setIsGenerating(true);
     try {
       await logMood.mutateAsync({ data: { mood: moodValue as any } });
       const today = format(new Date(), "yyyy-MM-dd");
-      await generatePlan.mutateAsync({ data: { mood: moodValue as any, date: today } });
+      await generatePlan.mutateAsync({
+        data: {
+          mood: moodValue as any,
+          date: today,
+          ...(subjects.length > 0 ? { focusSubjects: subjects } : {}),
+        },
+      });
       queryClient.invalidateQueries();
       toast({ title: forceCheckin ? "New plan generated!" : "Plan generated successfully!" });
       setLocation("/plan");
@@ -52,6 +63,18 @@ export default function Home() {
       toast({ title: "Failed to generate plan", variant: "destructive" });
       setIsGenerating(false);
     }
+  };
+
+  const handleMoodSelect = (moodValue: string) => {
+    setSelectedMood(moodValue);
+    setFocusSubjects([]);
+    setStep("subjects");
+  };
+
+  const toggleSubject = (s: string) => {
+    setFocusSubjects((prev) =>
+      prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]
+    );
   };
 
   if (isProfileLoading || isMoodLoading) {
@@ -86,45 +109,134 @@ export default function Home() {
     );
   }
 
+  const profileSubjects: string[] = (profile as any)?.subjects ?? [];
+
   return (
     <Layout>
       <div className="flex-1 flex flex-col items-center justify-center min-h-screen px-8 py-12">
         <div className="w-full max-w-lg">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-10 text-center"
-          >
-            <p className="text-sm font-medium text-muted-foreground mb-1">{format(new Date(), "EEEE, MMMM d")}</p>
-            <h1 className="text-4xl font-serif text-foreground mb-3">
-              {forceCheckin
-                ? `How are you feeling now, ${profile?.name || "there"}?`
-                : `Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${profile?.name || "there"}.`}
-            </h1>
-            <p className="text-lg text-muted-foreground">
-              {forceCheckin ? "Log your current mood and we'll refresh your plan." : "How are you feeling today?"}
-            </p>
-          </motion.div>
-
-          <div className="space-y-3">
-            {MOODS.map((mood, index) => (
-              <motion.button
-                key={mood.value}
-                initial={{ opacity: 0, x: -20 }}
+          <AnimatePresence mode="wait">
+            {step === "mood" ? (
+              <motion.div
+                key="mood"
+                initial={{ opacity: 0, x: -24 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.1 + index * 0.07 }}
-                onClick={() => handleMoodSelect(mood.value)}
-                className={`w-full flex items-center gap-4 px-5 py-4 rounded-xl border transition-all duration-150 active:scale-[0.99] hover:scale-[1.005] ${mood.color}`}
-                style={{ boxShadow: mood.glow === "none" ? undefined : mood.glow }}
+                exit={{ opacity: 0, x: -24 }}
+                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
               >
-                <span className="text-3xl">{mood.emoji}</span>
-                <div className="text-left">
-                  <div className="text-base font-semibold">{mood.label}</div>
-                  <div className="text-xs opacity-70">{mood.sub}</div>
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mb-10 text-center"
+                >
+                  <p className="text-sm font-medium text-muted-foreground mb-1">{format(new Date(), "EEEE, MMMM d")}</p>
+                  <h1 className="text-4xl font-serif text-foreground mb-3">
+                    {forceCheckin
+                      ? `How are you feeling now, ${profile?.name || "there"}?`
+                      : `Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${profile?.name || "there"}.`}
+                  </h1>
+                  <p className="text-lg text-muted-foreground">
+                    {forceCheckin ? "Log your current mood and we'll refresh your plan." : "How are you feeling today?"}
+                  </p>
+                </motion.div>
+
+                <div className="space-y-3">
+                  {MOODS.map((mood, index) => (
+                    <motion.button
+                      key={mood.value}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.1 + index * 0.07 }}
+                      onClick={() => handleMoodSelect(mood.value)}
+                      className={`w-full flex items-center gap-4 px-5 py-4 rounded-xl border transition-all duration-150 active:scale-[0.99] hover:scale-[1.005] ${mood.color}`}
+                      style={{ boxShadow: mood.glow === "none" ? undefined : mood.glow }}
+                    >
+                      <span className="text-3xl">{mood.emoji}</span>
+                      <div className="text-left flex-1">
+                        <div className="text-base font-semibold">{mood.label}</div>
+                        <div className="text-xs opacity-70">{mood.sub}</div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 opacity-40" />
+                    </motion.button>
+                  ))}
                 </div>
-              </motion.button>
-            ))}
-          </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="subjects"
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 24 }}
+                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <div className="mb-8 text-center">
+                  <div className="text-4xl mb-3">
+                    {MOODS.find((m) => m.value === selectedMood)?.emoji}
+                  </div>
+                  <h1 className="text-3xl font-serif text-foreground mb-2">
+                    Any specific subjects today?
+                  </h1>
+                  <p className="text-muted-foreground">
+                    Select what you'd like to focus on — or skip and let us decide.
+                  </p>
+                </div>
+
+                {profileSubjects.length > 0 ? (
+                  <div className="flex flex-wrap gap-2.5 justify-center mb-8">
+                    {profileSubjects.map((subject) => {
+                      const selected = focusSubjects.includes(subject);
+                      return (
+                        <motion.button
+                          key={subject}
+                          whileTap={{ scale: 0.96 }}
+                          onClick={() => toggleSubject(subject)}
+                          className={cn(
+                            "px-4 py-2.5 rounded-xl border text-sm font-medium transition-all duration-150",
+                            selected
+                              ? "bg-primary/15 text-primary border-primary/40 shadow-[0_0_12px_rgba(0,201,167,0.2)]"
+                              : "bg-card text-muted-foreground border-border hover:bg-muted hover:text-foreground"
+                          )}
+                        >
+                          {selected && <span className="mr-1.5">✓</span>}
+                          {subject}
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="text-center text-muted-foreground text-sm mb-8 py-4">
+                    No subjects set yet — add them in Subjects.
+                  </div>
+                )}
+
+                <div className="space-y-3">
+                  <motion.button
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => handleGeneratePlan(selectedMood, focusSubjects)}
+                    className="w-full py-4 rounded-xl bg-primary text-background font-semibold text-base hover:bg-primary/90 transition-colors"
+                    style={{ boxShadow: "0 0 24px rgba(0,201,167,0.3)" }}
+                  >
+                    {focusSubjects.length > 0
+                      ? `Build my plan · ${focusSubjects.join(", ")}`
+                      : "Build my plan"}
+                  </motion.button>
+                  <button
+                    onClick={() => handleGeneratePlan(selectedMood, [])}
+                    className="w-full py-3 rounded-xl text-muted-foreground text-sm hover:text-foreground transition-colors"
+                  >
+                    Skip — surprise me
+                  </button>
+                </div>
+
+                <button
+                  onClick={() => setStep("mood")}
+                  className="mt-6 mx-auto flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  ← Back to mood
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </Layout>

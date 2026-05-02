@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import {
   useGetTasks,
   useGetProfile,
@@ -10,6 +10,10 @@ import {
   useDeleteTask,
   useAddManualTask,
   getGetTasksQueryKey,
+  useGetHabits,
+  useGetHabitLogs,
+  useToggleHabit,
+  getGetHabitLogsQueryKey,
 } from "@workspace/api-client-react";
 import type { Task } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -38,9 +42,6 @@ import {
   ChevronRight,
   ListChecks,
   Play,
-  Pause,
-  RotateCcw,
-  Bell,
   AlertTriangle,
   Flame,
   Pencil,
@@ -51,6 +52,7 @@ import {
   Save,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTimer } from "@/contexts/timer-context";
 
 /* ── Deadline urgency helpers ──────────────────────────────────── */
 function parseDeadline(s: string): { date: string; name: string } | null {
@@ -134,122 +136,6 @@ function getStudySteps(task: { type: string; subject: string; title: string; dur
   }
   steps.push(`After ${task.durationMinutes} mins, note any remaining questions`);
   return steps;
-}
-
-/* ── Task timer ────────────────────────────────────────────────── */
-interface TimerState {
-  remaining: number;
-  running: boolean;
-  finished: boolean;
-}
-
-function TaskTimer({ durationMinutes, taskId }: { durationMinutes: number; taskId: number }) {
-  const [state, setState] = useState<TimerState>({
-    remaining: durationMinutes * 60,
-    running: false,
-    finished: false,
-  });
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const clearTimer = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => {
-    if (state.running) {
-      intervalRef.current = setInterval(() => {
-        setState((prev) => {
-          if (prev.remaining <= 1) {
-            clearTimer();
-            return { ...prev, remaining: 0, running: false, finished: true };
-          }
-          return { ...prev, remaining: prev.remaining - 1 };
-        });
-      }, 1000);
-    }
-    return clearTimer;
-  }, [state.running, clearTimer]);
-
-  // Reset when taskId changes (carousel navigation)
-  useEffect(() => {
-    clearTimer();
-    setState({ remaining: durationMinutes * 60, running: false, finished: false });
-  }, [taskId, durationMinutes, clearTimer]);
-
-  const toggle = () => {
-    if (state.finished) return;
-    setState((prev) => ({ ...prev, running: !prev.running }));
-  };
-
-  const reset = () => {
-    clearTimer();
-    setState({ remaining: durationMinutes * 60, running: false, finished: false });
-  };
-
-  const mins = Math.floor(state.remaining / 60);
-  const secs = state.remaining % 60;
-  const pct = ((durationMinutes * 60 - state.remaining) / (durationMinutes * 60)) * 100;
-
-  return (
-    <div
-      className={cn(
-        "flex items-center gap-2 px-2.5 py-1.5 rounded-md border transition-colors",
-        state.finished
-          ? "border-primary/40 bg-primary/10"
-          : state.running
-          ? "border-[hsl(156_18%_30%)] bg-[hsl(156_18%_8%)]"
-          : "border-border bg-muted/40"
-      )}
-    >
-      <div className="relative w-8 h-8 shrink-0">
-        <svg viewBox="0 0 32 32" className="w-8 h-8 -rotate-90">
-          <circle cx="16" cy="16" r="12" fill="none" stroke="hsl(var(--border))" strokeWidth="2.5" />
-          <circle
-            cx="16" cy="16" r="12" fill="none"
-            stroke={state.finished ? "hsl(var(--primary))" : state.running ? "hsl(156,18%,58%)" : "hsl(var(--muted-foreground))"}
-            strokeWidth="2.5"
-            strokeDasharray={`${2 * Math.PI * 12}`}
-            strokeDashoffset={`${2 * Math.PI * 12 * (1 - pct / 100)}`}
-            strokeLinecap="round"
-            className="transition-all duration-1000"
-          />
-        </svg>
-        {state.finished && (
-          <Bell className="absolute inset-0 m-auto w-3.5 h-3.5 text-primary animate-pulse" />
-        )}
-      </div>
-      <span className={cn(
-        "font-mono text-sm tabular-nums tracking-tight",
-        state.finished ? "text-primary" : state.running ? "text-[hsl(156_18%_65%)]" : "text-muted-foreground"
-      )}>
-        {state.finished ? "Done!" : `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`}
-      </span>
-      <div className="flex items-center gap-1 ml-auto">
-        {!state.finished && (
-          <button
-            onClick={toggle}
-            className="w-5 h-5 flex items-center justify-center rounded hover:bg-muted transition-colors"
-            title={state.running ? "Pause" : "Start timer"}
-          >
-            {state.running
-              ? <Pause className="w-3 h-3 text-muted-foreground" />
-              : <Play className="w-3 h-3 text-muted-foreground" />
-            }
-          </button>
-        )}
-        <button
-          onClick={reset}
-          className="w-5 h-5 flex items-center justify-center rounded hover:bg-muted transition-colors"
-          title="Reset timer"
-        >
-          <RotateCcw className="w-3 h-3 text-muted-foreground" />
-        </button>
-      </div>
-    </div>
-  );
 }
 
 /* ── Inline edit form ──────────────────────────────────────────── */
@@ -478,6 +364,37 @@ function AddTaskForm({
   );
 }
 
+/* ── Start Task button ─────────────────────────────────────────── */
+function StartTaskButton({ task }: { task: Task }) {
+  const { activeTask, startTask, stopTimer } = useTimer();
+  const isActive = activeTask?.id === task.id;
+
+  if (isActive) {
+    return (
+      <button
+        onClick={stopTimer}
+        className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-primary/40 bg-primary/10 text-primary text-sm font-medium hover:bg-primary/15 transition-colors"
+      >
+        <span className="w-2 h-2 rounded-full bg-primary animate-pulse shrink-0" />
+        Task in progress — click to stop
+      </button>
+    );
+  }
+
+  return (
+    <button
+      onClick={() => startTask({ id: task.id, title: task.title, subject: task.subject, durationMinutes: task.durationMinutes })}
+      className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-border text-muted-foreground text-sm font-medium hover:border-primary/40 hover:text-primary hover:bg-primary/5 transition-all duration-150"
+      style={{ boxShadow: "none" }}
+      onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 0 12px rgba(0,201,167,0.12)"; }}
+      onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.boxShadow = "none"; }}
+    >
+      <Play className="w-3.5 h-3.5 fill-current" />
+      Start Task
+    </button>
+  );
+}
+
 /* ── Carousel task card ────────────────────────────────────────── */
 function CarouselTaskCard({
   task,
@@ -624,10 +541,10 @@ function CarouselTaskCard({
               <p className="text-sm text-muted-foreground mt-4 leading-relaxed pl-[60px]">{task.description}</p>
             )}
 
-            {/* Timer */}
+            {/* Start Task button */}
             {!isDone && (
               <div className="mt-4 pl-[60px]">
-                <TaskTimer key={task.id} durationMinutes={task.durationMinutes} taskId={task.id} />
+                <StartTaskButton task={task} />
               </div>
             )}
 
@@ -742,6 +659,16 @@ export default function Plan() {
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
   const addManualTask = useAddManualTask();
+
+  // Habits for sidebar widget
+  const { data: habits = [] } = useGetHabits();
+  const { data: habitLogs = [] } = useGetHabitLogs({ days: 1 });
+  const toggleHabit = useToggleHabit();
+  const todayStr = format(new Date(), "yyyy-MM-dd");
+  const completedHabitsToday = useMemo(
+    () => new Set(habitLogs.filter((l) => l.completedDate === todayStr).map((l) => l.habitId)),
+    [habitLogs, todayStr]
+  );
 
   const profileSubjects: string[] = useMemo(() => profile?.subjects ?? [], [profile]);
 
@@ -927,7 +854,7 @@ export default function Plan() {
             <div>
               <p className="editorial-label">{format(new Date(), "EEEE, MMMM d")}</p>
               <div className="flex items-center gap-2 mt-1">
-                <h1 className="text-3xl">Today's Plan</h1>
+                <h1 className="text-3xl">Study Plan</h1>
                 {isTweaked && (
                   <span className="text-[10px] font-semibold uppercase tracking-widest px-2 py-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/25 self-end mb-1">
                     Tweaked
@@ -1216,6 +1143,49 @@ export default function Plan() {
                         Log end-of-day mood
                       </Button>
                     </motion.div>
+                  )}
+
+                  {/* Daily Habits widget */}
+                  {habits.length > 0 && (
+                    <div className="rounded-lg border border-border bg-card p-4">
+                      <div className="flex items-center justify-between mb-3">
+                        <p className="editorial-label">Daily Habits</p>
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {habits.filter((h) => completedHabitsToday.has(h.id)).length}/{habits.length}
+                        </span>
+                      </div>
+                      <ul className="space-y-2">
+                        {habits.map((habit) => {
+                          const done = completedHabitsToday.has(habit.id);
+                          return (
+                            <li key={habit.id}>
+                              <button
+                                onClick={async () => {
+                                  try {
+                                    await toggleHabit.mutateAsync({ id: habit.id });
+                                    queryClient.invalidateQueries({ queryKey: getGetHabitLogsQueryKey() });
+                                  } catch {}
+                                }}
+                                className={cn(
+                                  "w-full flex items-center gap-2.5 text-left py-0.5 transition-colors group",
+                                  done ? "text-muted-foreground" : "text-foreground hover:text-primary"
+                                )}
+                              >
+                                <div className={cn(
+                                  "w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-all",
+                                  done
+                                    ? "bg-[hsl(156_18%_20%)] border-[hsl(156_18%_30%)]"
+                                    : "border-border group-hover:border-primary/50"
+                                )}>
+                                  {done && <Check className="w-2.5 h-2.5 text-[hsl(156_18%_65%)]" />}
+                                </div>
+                                <span className={cn("text-sm leading-snug", done && "line-through opacity-60")}>{habit.name}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
                   )}
 
                   {profile?.deadlines && profile.deadlines.length > 0 && (

@@ -37,6 +37,7 @@ interface PlanContext {
   date: string;
   dayOfWeek: string;
   recentHistory: Array<{ date: string; completed: number; total: number }>;
+  focusSubjects?: string[];
 }
 
 function parseDeadline(deadline: string): { date: string; name: string } | null {
@@ -191,6 +192,7 @@ Student Profile:
 - Daily study hours: ${ctx.dailyStudyHours} (${studyMinutes} minutes total)
 - Today's date: ${ctx.date} (${ctx.dayOfWeek})
 - Today's mood: ${ctx.mood}
+${ctx.focusSubjects && ctx.focusSubjects.length > 0 ? `\n🎯 STUDENT'S SPECIFIC FOCUS FOR TODAY: ${ctx.focusSubjects.join(", ")}\n→ Heavily prioritise these subjects in the plan. Include at least 1-2 targeted sessions for each focus subject unless a critical deadline overrides this.` : ""}
 ${subjectPriority.length > 0 ? `\nSubject priority ranking (highest first): ${subjectPriority.join(" > ")}` : ""}
 ${marksInfo ? `\nAcademic performance:\n${marksInfo}` : ""}
 ${strugglingInfo ? `\nStruggling chapters (include targeted tasks for these):\n${strugglingInfo}` : ""}

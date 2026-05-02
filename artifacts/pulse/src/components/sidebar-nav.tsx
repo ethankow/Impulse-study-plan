@@ -7,13 +7,12 @@ import { SettingsPanel } from "@/components/settings-panel";
 
 const NAV_ITEMS = [
   { href: "/", icon: Zap, label: "Check In" },
-  { href: "/plan", icon: CalendarDays, label: "Today's Plan" },
+  { href: "/plan", icon: CalendarDays, label: "Study Plan" },
   { href: "/calendar", icon: Calendar, label: "Calendar" },
   { href: "/subjects", icon: BookOpen, label: "Subjects" },
   { href: "/coach", icon: MessageSquare, label: "AI Coach" },
   { href: "/rank", icon: Trophy, label: "Rank" },
   { href: "/progress", icon: BarChart2, label: "Progress" },
-  { href: "/habits", icon: CheckSquare, label: "Habits" },
 ];
 
 export function SidebarNav() {
@@ -37,7 +36,13 @@ export function SidebarNav() {
             >
               <Zap className="w-3.5 h-3.5" style={{ color: "hsl(var(--primary))" }} strokeWidth={2.5} />
             </div>
-            <span className="font-serif text-base tracking-tight" style={{ color: "hsl(var(--foreground))" }}>Impulse</span>
+            <span
+              className="font-serif text-xl font-black tracking-[0.18em] uppercase"
+              style={{
+                color: "hsl(var(--primary))",
+                textShadow: "0 0 18px rgba(0,201,167,0.65), 0 0 44px rgba(0,201,167,0.28)",
+              }}
+            >Impulse</span>
           </div>
           <p className="text-[10px] pl-[34px] tracking-widest uppercase font-medium opacity-40" style={{ color: "hsl(var(--muted-foreground))" }}>
             Student Companion

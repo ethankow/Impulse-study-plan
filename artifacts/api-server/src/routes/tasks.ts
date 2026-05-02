@@ -154,6 +154,7 @@ router.post("/plan/generate", async (req, res): Promise<void> => {
     date: parsed.data.date,
     dayOfWeek: getDayOfWeek(),
     recentHistory,
+    focusSubjects: parsed.data.focusSubjects,
   });
 
   await db.delete(tasksTable).where(eq(tasksTable.date, parsed.data.date));
