@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Instrument+Sans:ital,wght@0,400;0,500;1,400&display=swap');
+
+.bg-journal-dark {
+  background-color: hsl(28, 12%, 8%);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.04'/%3E%3C/svg%3E");
+}
+
+.font-journal-serif {
+  font-family: 'Playfair Display', serif;
+}
+
+.font-journal-sans {
+  font-family: 'Instrument Sans', sans-serif;
+}
+
+.journal-shadow {
+  box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5), 0 0 20px rgba(230, 180, 140, 0.03);
+}
+
+.journal-card-hover {
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.journal-card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px rgba(0,0,0,0.6), 0 10px 10px rgba(0,0,0,0.5), 0 0 30px rgba(210, 150, 110, 0.05);
+}
+
+.signal-bg-app {
+  background-color: hsl(220, 25%, 7%);
+}
+
+.signal-gauge-bg {
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 16;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.signal-gauge-fg {
+  stroke-width: 16;
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.6s ease;
+}
+
+.signal-card {
+  transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.signal-card:hover {
+  transform: translateY(-4px);
+}
+
+.signal-card-active {
+  box-shadow: 0 0 25px var(--glow-color, rgba(0, 201, 167, 0.4));
+  border-color: var(--border-color, rgba(0, 201, 167, 1));
+}

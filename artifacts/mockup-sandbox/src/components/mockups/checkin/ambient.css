@@ -1,0 +1,20 @@
+@keyframes ambient-pulse {
+  0% { transform: scale(0.9) translate(-50%, -50%); opacity: 0.6; filter: blur(60px); }
+  50% { transform: scale(1.1) translate(-50%, -50%); opacity: 0.9; filter: blur(80px); }
+  100% { transform: scale(0.9) translate(-50%, -50%); opacity: 0.6; filter: blur(60px); }
+}
+
+.ambient-orb {
+  animation: ambient-pulse 8s ease-in-out infinite;
+  transform-origin: top left;
+}
+
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+}
+
+.ambient-float {
+  animation: float 6s ease-in-out infinite;
+}
