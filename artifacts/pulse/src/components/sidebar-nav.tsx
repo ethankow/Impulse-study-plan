@@ -7,12 +7,12 @@ import { useClerk, useUser } from "@clerk/react";
 import { SettingsPanel } from "@/components/settings-panel";
 
 const NAV_ITEMS = [
-  { href: "/plan",     icon: CalendarDays, label: "Study Plan" },
-  { href: "/calendar", icon: Calendar,     label: "Calendar" },
-  { href: "/subjects", icon: BookOpen,     label: "Subjects" },
-  { href: "/quiz",     icon: ClipboardList,label: "Quiz" },
-  { href: "/rank",     icon: Trophy,       label: "Rank" },
-  { href: "/progress", icon: BarChart2,    label: "Progress" },
+  { href: "/plan", icon: CalendarDays, label: "Study Plan" },
+  { href: "/calendar", icon: Calendar, label: "Calendar" },
+  { href: "/subjects", icon: BookOpen, label: "Subjects" },
+  { href: "/quiz", icon: ClipboardList, label: "Quiz" },
+  { href: "/rank", icon: Trophy, label: "Rank" },
+  { href: "/progress", icon: BarChart2, label: "Progress" },
 ];
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");

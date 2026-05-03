@@ -24,8 +24,8 @@ export function Layout({
       className="pointer-events-none fixed inset-0 z-0"
       style={{
         background: glowColor
-          ? `radial-gradient(ellipse 120% 60% at 50% 100%, ${glowColor}45 0%, ${glowColor}20 45%, transparent 70%)`
-          : `radial-gradient(ellipse 120% 60% at 50% 100%, rgba(0,201,167,0.10) 0%, transparent 65%)`,
+          ? `radial-gradient(ellipse 70% 35% at 50% 100%, ${glowColor}24 0%, ${glowColor}0c 42%, transparent 68%)`
+          : `radial-gradient(ellipse 70% 35% at 50% 100%, rgba(0,201,167,0.04) 0%, transparent 68%)`,
         transition: "background 1s ease",
       }}
     />
@@ -56,11 +56,10 @@ export function Layout({
     <div className="min-h-screen w-full bg-background flex relative overflow-hidden">
       <div className="aurora-blob" aria-hidden="true" />
       {moodGlow}
-      {/* Decorative rings */}
       <div aria-hidden="true" className="pointer-events-none">
-        <div className="fixed" style={{ top: -80, right: 180, width: 380, height: 380, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.05)" }} />
-        <div className="fixed" style={{ top: 40, right: 220, width: 220, height: 220, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.04)" }} />
-        <div className="fixed" style={{ bottom: 60, right: 80, width: 160, height: 160, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.04)" }} />
+        <div className="fixed" style={{ top: -80, right: 180, width: 220, height: 220, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.03)" }} />
+        <div className="fixed" style={{ top: 40, right: 220, width: 140, height: 140, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.025)" }} />
+        <div className="fixed" style={{ bottom: 60, right: 80, width: 90, height: 90, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.025)" }} />
       </div>
       <SidebarNav />
       <div className="flex-1 flex flex-col ml-56 relative z-10">

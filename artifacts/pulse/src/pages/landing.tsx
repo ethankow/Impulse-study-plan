@@ -17,36 +17,28 @@ export default function LandingPage() {
       className="min-h-[100dvh] flex flex-col relative overflow-hidden"
       style={{ background: "hsl(var(--background))", color: "hsl(var(--foreground))" }}
     >
-      {/* ── Decorative background ─────────────────────────────────── */}
       <div className="pointer-events-none select-none" aria-hidden="true">
-        {/* Dot grid */}
         <div
           className="absolute inset-0"
           style={{
-            backgroundImage: "radial-gradient(circle, rgba(0,201,167,0.10) 1px, transparent 1px)",
-            backgroundSize: "30px 30px",
+            backgroundImage: "radial-gradient(circle, rgba(0,201,167,0.08) 1px, transparent 1px)",
+            backgroundSize: "38px 38px",
           }}
         />
-        {/* Top-right concentric rings */}
-        <div className="absolute" style={{ top: -160, right: -180, width: 640, height: 640, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.14)" }} />
-        <div className="absolute" style={{ top: -80, right: -100, width: 440, height: 440, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.18)" }} />
-        <div className="absolute" style={{ top: 10, right: -30, width: 270, height: 270, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.22)" }} />
-        {/* Bottom-left rings */}
-        <div className="absolute" style={{ bottom: -140, left: -160, width: 500, height: 500, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.12)" }} />
-        <div className="absolute" style={{ bottom: -60, left: -80, width: 300, height: 300, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.16)" }} />
-        {/* Top center glow */}
+        <div className="absolute" style={{ top: -100, right: -140, width: 300, height: 300, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.08)" }} />
+        <div className="absolute" style={{ top: -30, right: -50, width: 180, height: 180, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.1)" }} />
+        <div className="absolute" style={{ bottom: -90, left: -110, width: 220, height: 220, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.06)" }} />
         <div
           className="absolute"
           style={{
-            top: -120, left: "50%", transform: "translateX(-50%)",
-            width: 600, height: 300,
-            background: "radial-gradient(ellipse at center, rgba(0,201,167,0.07) 0%, transparent 70%)",
-            filter: "blur(40px)",
+            top: -60, left: "50%", transform: "translateX(-50%)",
+            width: 300, height: 160,
+            background: "radial-gradient(ellipse at center, rgba(0,201,167,0.04) 0%, transparent 72%)",
+            filter: "blur(18px)",
           }}
         />
       </div>
 
-      {/* Nav */}
       <nav className="flex items-center justify-between px-8 py-5 border-b" style={{ borderColor: "hsl(var(--border))" }}>
         <div className="flex items-center gap-2.5">
           <div
@@ -82,13 +74,8 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      {/* Hero */}
       <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-20">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-        >
+        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <div
             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium mb-8 border"
             style={{ background: "rgba(0,201,167,0.08)", borderColor: "rgba(0,201,167,0.25)", color: "#00c9a7" }}
@@ -96,19 +83,11 @@ export default function LandingPage() {
             <Zap className="w-3 h-3" />
             AI-powered student companion
           </div>
-          <h1
-            className="font-serif text-5xl md:text-7xl font-black mb-6 leading-[0.95] tracking-tight"
-            style={{ color: "hsl(var(--foreground))" }}
-          >
+          <h1 className="font-serif text-5xl md:text-7xl font-black mb-6 leading-[0.95] tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
             Study smarter.<br />
-            <span style={{ color: "#00c9a7", textShadow: "0 0 40px rgba(0,201,167,0.4)" }}>
-              Not harder.
-            </span>
+            <span style={{ color: "#00c9a7", textShadow: "0 0 40px rgba(0,201,167,0.4)" }}>Not harder.</span>
           </h1>
-          <p
-            className="text-lg md:text-xl max-w-xl mx-auto mb-10 leading-relaxed"
-            style={{ color: "hsl(var(--muted-foreground))" }}
-          >
+          <p className="text-lg md:text-xl max-w-xl mx-auto mb-10 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
             Impulse builds your daily study plan around your mood, deadlines, and weak spots — so every session counts.
           </p>
           <div className="flex items-center justify-center gap-3 flex-wrap">
@@ -125,18 +104,13 @@ export default function LandingPage() {
             <button
               onClick={() => setLocation("/sign-in")}
               className="flex items-center gap-2 px-6 py-3 rounded-xl font-medium text-sm border transition-colors"
-              style={{
-                borderColor: "hsl(var(--border))",
-                color: "hsl(var(--foreground))",
-                background: "transparent",
-              }}
+              style={{ borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))", background: "transparent" }}
             >
               Sign in
             </button>
           </div>
         </motion.div>
 
-        {/* Features grid */}
         <motion.div
           initial={{ opacity: 0, y: 32 }}
           animate={{ opacity: 1, y: 0 }}
@@ -144,15 +118,8 @@ export default function LandingPage() {
           className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-20 max-w-4xl w-full"
         >
           {features.map((feature) => (
-            <div
-              key={feature.title}
-              className="rounded-xl p-5 text-left border"
-              style={{ background: "hsl(var(--card))", borderColor: "hsl(var(--border))" }}
-            >
-              <div
-                className="w-8 h-8 rounded-lg flex items-center justify-center mb-3"
-                style={{ background: "rgba(0,201,167,0.12)" }}
-              >
+            <div key={feature.title} className="rounded-xl p-5 text-left border" style={{ background: "hsl(var(--card))", borderColor: "hsl(var(--border))" }}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center mb-3" style={{ background: "rgba(0,201,167,0.12)" }}>
                 <feature.icon className="w-4 h-4" style={{ color: "#00c9a7" }} />
               </div>
               <p className="font-semibold text-sm mb-1" style={{ color: "hsl(var(--foreground))" }}>{feature.title}</p>
