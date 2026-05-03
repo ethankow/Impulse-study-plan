@@ -1,4 +1,5 @@
 import { useState, useEffect, type ReactNode } from "react";
+import { useMoodGlow } from "@/contexts/mood-glow-context";
 import { useLocation, useSearch } from "wouter";
 import { useGetProfile, useGetTodayMood, useLogMood, useGeneratePlan } from "@workspace/api-client-react";
 import { Layout } from "@/components/layout";
@@ -60,7 +61,7 @@ export default function Home() {
 
   const [step, setStep] = useState<"mood" | "subjects" | "session">("mood");
   const [selectedMood, setSelectedMood] = useState<string>("");
-  const [hoveredMood, setHoveredMood] = useState<string>("");
+  const { setOverrideColor } = useMoodGlow();
   const [focusSubjects, setFocusSubjects] = useState<string[]>([]);
   const [sessionStart, setSessionStart] = useState<string>(() => getDefaultSessionStart());
   const [sessionEnd, setSessionEnd] = useState<string>(() => getDefaultSessionEnd(getDefaultSessionStart()));
@@ -112,6 +113,8 @@ export default function Home() {
     setSelectedMood(moodValue);
     setFocusSubjects([]);
     setStep("subjects");
+    const color = MOODS.find(m => m.value === moodValue)?.iconColor ?? null;
+    setOverrideColor(color);
   };
 
   const handleProceedToSession = () => {
@@ -165,21 +168,9 @@ export default function Home() {
 
   const profileSubjects: string[] = (profile as any)?.subjects ?? [];
 
-  const glowColor = MOODS.find(m => m.value === (hoveredMood || selectedMood))?.iconColor ?? null;
-
   return (
     <Layout>
-      {/* Ambient bottom glow — shifts colour with hovered/selected mood */}
-      <div
-        className="pointer-events-none fixed inset-0 z-0"
-        style={{
-          background: glowColor
-            ? `radial-gradient(ellipse 100% 55% at 50% 100%, ${glowColor}28 0%, ${glowColor}0d 50%, transparent 70%)`
-            : `radial-gradient(ellipse 100% 55% at 50% 100%, rgba(0,201,167,0.06) 0%, transparent 60%)`,
-          transition: 'background 0.9s ease',
-        }}
-      />
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center min-h-screen px-8 py-12">
+      <div className="flex-1 flex flex-col items-center justify-center min-h-screen px-8 py-12">
         <div className="w-full max-w-lg">
           <AnimatePresence mode="wait">
             {step === "mood" && (
@@ -220,8 +211,8 @@ export default function Home() {
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.1 + index * 0.07 }}
                       onClick={() => handleMoodSelect(mood.value)}
-                      onMouseEnter={() => setHoveredMood(mood.value)}
-                      onMouseLeave={() => setHoveredMood("")}
+                      onMouseEnter={() => setOverrideColor(mood.iconColor)}
+                      onMouseLeave={() => setOverrideColor(MOODS.find(m => m.value === selectedMood)?.iconColor ?? null)}
                       className={`w-full flex items-center gap-4 px-5 py-4 rounded-xl border transition-all duration-150 active:scale-[0.99] hover:scale-[1.005] ${mood.color}`}
                       style={{ boxShadow: mood.glow }}
                     >

@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "next-themes";
 import { TimerProvider } from "@/contexts/timer-context";
+import { MoodGlowProvider } from "@/contexts/mood-glow-context";
 import NotFound from "@/pages/not-found";
 import LandingPage from "@/pages/landing";
 import Home from "@/pages/home";
@@ -324,8 +325,10 @@ function ClerkProviderWithRoutes() {
         <InactivityWatcher />
         <TooltipProvider>
           <TimerProvider>
-            <AppRouter />
-            <Toaster />
+            <MoodGlowProvider>
+              <AppRouter />
+              <Toaster />
+            </MoodGlowProvider>
           </TimerProvider>
         </TooltipProvider>
       </QueryClientProvider>
