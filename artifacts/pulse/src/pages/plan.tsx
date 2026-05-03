@@ -5,11 +5,11 @@ import {
   useGetTodayMood,
   useUpdateTaskStatus,
   useSwapTask,
-  useGeneratePlan,
   useUpdateTask,
   useDeleteTask,
   useAddManualTask,
   useDeleteHabit,
+  useLogMood,
   getGetTasksQueryKey,
   useGetHabits,
   useGetHabitLogs,
@@ -671,7 +671,6 @@ export default function Plan() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const today = format(new Date(), "yyyy-MM-dd");
-  const [isRegenerating, setIsRegenerating] = useState(false);
   const [swappingId, setSwappingId] = useState<number | null>(null);
   const [expandedTasks, setExpandedTasks] = useState<Set<number>>(new Set());
 
@@ -680,10 +679,10 @@ export default function Plan() {
   const { data: tasks = [], isLoading: tasksLoading } = useGetTasks({ date: today });
   const updateStatus = useUpdateTaskStatus();
   const swapTask = useSwapTask();
-  const generatePlan = useGeneratePlan();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
   const addManualTask = useAddManualTask();
+  const logMood = useLogMood();
 
   // Habits for sidebar widget
   const { data: habits = [] } = useGetHabits();
@@ -795,19 +794,10 @@ export default function Plan() {
     }
   };
 
-  const handleRegenerate = async () => {
-    if (!todayMood) { setLocation("/home?force=1"); return; }
-    setIsRegenerating(true);
-    try {
-      await generatePlan.mutateAsync({ data: { mood: todayMood.mood as any, date: today } });
-      queryClient.invalidateQueries({ queryKey: getGetTasksQueryKey({ date: today }) });
-      setCurrentIndex(0);
-      toast({ title: "Plan regenerated!" });
-    } catch {
-      toast({ title: "Failed to regenerate", variant: "destructive" });
-    } finally {
-      setIsRegenerating(false);
-    }
+  const handleRegenerate = () => {
+    // Always route through the check-in flow so the user picks a fresh mood,
+    // focus subjects, and session window — never silently regenerate with stale inputs.
+    setLocation("/home?force=1");
   };
 
   const toggleExpand = (id: number) => {
@@ -915,9 +905,32 @@ export default function Plan() {
     return `${fmt(sessionStart)} – ${fmt(sessionEnd)}`;
   })();
 
-  // End-of-day modal state
+  // End-of-session modal state — first the user logs how the session went,
+  // then they pick: start another session (re-check-in) or wait till later (clear plan).
   const [showEndOfDayModal, setShowEndOfDayModal] = useState(false);
+  const [endStep, setEndStep] = useState<"mood" | "choice">("mood");
+  const [endMood, setEndMood] = useState<string | null>(null);
+  const [savingMood, setSavingMood] = useState(false);
   const [clearingPlan, setClearingPlan] = useState(false);
+
+  const openEndOfDayModal = () => {
+    setEndStep("mood");
+    setEndMood(null);
+    setShowEndOfDayModal(true);
+  };
+
+  const handleLogEndMood = async (moodValue: string) => {
+    setEndMood(moodValue);
+    setSavingMood(true);
+    try {
+      await logMood.mutateAsync({ data: { mood: moodValue as any } });
+      setEndStep("choice");
+    } catch {
+      toast({ title: "Couldn't save mood — try again", variant: "destructive" });
+    } finally {
+      setSavingMood(false);
+    }
+  };
 
   const handleClearPlan = async () => {
     setClearingPlan(true);
@@ -932,6 +945,14 @@ export default function Plan() {
       setClearingPlan(false);
     }
   };
+
+  const END_MOOD_OPTIONS = [
+    { value: "motivated", emoji: "🔥", label: "Energised" },
+    { value: "okay", emoji: "🙂", label: "Good" },
+    { value: "neutral", emoji: "😐", label: "Okay" },
+    { value: "stressed", emoji: "😰", label: "Drained" },
+    { value: "tired", emoji: "😴", label: "Tired" },
+  ];
 
   return (
     <Layout>
@@ -964,8 +985,8 @@ export default function Plan() {
                   {mood.emoji} {mood.label}
                 </span>
               )}
-              <Button variant="outline" size="sm" className="rounded-md text-xs h-8" onClick={handleRegenerate} disabled={isRegenerating}>
-                {isRegenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <RefreshCw className="w-3.5 h-3.5 mr-1.5" />}
+              <Button variant="outline" size="sm" className="rounded-md text-xs h-8" onClick={handleRegenerate}>
+                <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
                 Regenerate
               </Button>
               <Button size="sm" className="rounded-md text-xs h-8" onClick={() => setLocation("/home?force=1")}>
@@ -1252,7 +1273,7 @@ export default function Plan() {
                       <Button
                         size="sm"
                         className="w-full rounded-md text-xs h-7"
-                        onClick={() => setShowEndOfDayModal(true)}
+                        onClick={openEndOfDayModal}
                         data-testid="end-of-session-button"
                       >
                         Wrap up session
@@ -1425,39 +1446,82 @@ export default function Plan() {
               className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="text-center mb-5">
-                <div className="text-4xl mb-2">🌿</div>
-                <h2 className="text-xl font-serif text-foreground">Nice session.</h2>
-                <p className="text-sm text-muted-foreground mt-1">
-                  What would you like to do next?
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                <button
-                  onClick={() => { setShowEndOfDayModal(false); setLocation("/home?force=1"); }}
-                  className="w-full py-3.5 rounded-xl bg-primary text-background font-semibold text-sm hover:bg-primary/90 transition-colors"
-                  style={{ boxShadow: "0 0 18px rgba(0,201,167,0.28)" }}
-                  data-testid="start-another-session"
-                >
-                  Start another study session
-                </button>
-                <button
-                  onClick={handleClearPlan}
-                  disabled={clearingPlan}
-                  className="w-full py-3 rounded-xl border border-border bg-card text-foreground font-medium text-sm hover:bg-muted transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                  data-testid="wait-till-later"
-                >
-                  {clearingPlan && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  Wait till later — clear plan
-                </button>
-                <button
-                  onClick={() => setShowEndOfDayModal(false)}
-                  className="w-full py-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  Stay on plan
-                </button>
-              </div>
+              {endStep === "mood" ? (
+                <>
+                  <div className="text-center mb-5">
+                    <div className="text-4xl mb-2">🌿</div>
+                    <h2 className="text-xl font-serif text-foreground">How was that session?</h2>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      A quick mood check helps tomorrow's plan.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-5 gap-2 mb-3" data-testid="end-of-session-mood-grid">
+                    {END_MOOD_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        disabled={savingMood}
+                        onClick={() => handleLogEndMood(opt.value)}
+                        data-testid={`end-mood-${opt.value}`}
+                        className={cn(
+                          "flex flex-col items-center gap-1 py-3 rounded-xl border text-xs font-medium transition-colors disabled:opacity-50",
+                          endMood === opt.value
+                            ? "border-primary/50 bg-primary/10 text-primary"
+                            : "border-border bg-card text-foreground hover:bg-muted",
+                        )}
+                      >
+                        <span className="text-xl">{opt.emoji}</span>
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  {savingMood && (
+                    <p className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1.5">
+                      <Loader2 className="w-3 h-3 animate-spin" /> Saving…
+                    </p>
+                  )}
+                  <button
+                    onClick={() => setShowEndOfDayModal(false)}
+                    className="w-full py-2 mt-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Stay on plan
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="text-center mb-5">
+                    <div className="text-4xl mb-2">✨</div>
+                    <h2 className="text-xl font-serif text-foreground">Logged. What's next?</h2>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Start another study session, or come back later.
+                    </p>
+                  </div>
+                  <div className="space-y-3">
+                    <button
+                      onClick={() => { setShowEndOfDayModal(false); setLocation("/home?force=1"); }}
+                      className="w-full py-3.5 rounded-xl bg-primary text-background font-semibold text-sm hover:bg-primary/90 transition-colors"
+                      style={{ boxShadow: "0 0 18px rgba(0,201,167,0.28)" }}
+                      data-testid="start-another-session"
+                    >
+                      Start another study session
+                    </button>
+                    <button
+                      onClick={handleClearPlan}
+                      disabled={clearingPlan}
+                      className="w-full py-3 rounded-xl border border-border bg-card text-foreground font-medium text-sm hover:bg-muted transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                      data-testid="wait-till-later"
+                    >
+                      {clearingPlan && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      Wait till later — clear plan
+                    </button>
+                    <button
+                      onClick={() => setShowEndOfDayModal(false)}
+                      className="w-full py-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Stay on plan
+                    </button>
+                  </div>
+                </>
+              )}
             </motion.div>
           </motion.div>
         )}
