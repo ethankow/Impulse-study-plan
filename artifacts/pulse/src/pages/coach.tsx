@@ -126,7 +126,7 @@ function MindMapRenderer({ data }: { data: MindMapData }) {
   const n = data.nodes.length;
 
   return (
-    <div className="my-3 overflow-x-auto rounded-xl border border-border bg-card/50">
+    <div className="my-3 max-h-[480px] overflow-auto rounded-xl border border-border bg-card/50">
       <svg
         width={W}
         height={H}

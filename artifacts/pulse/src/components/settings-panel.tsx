@@ -5,13 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "next-themes";
 import {
-  CalendarDays,
   Check,
   Plus,
   X,
@@ -26,10 +23,9 @@ import {
   Shield,
   Bell,
 } from "lucide-react";
-import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
-const LEVELS = ["Primary", "Lower Secondary", "Upper Secondary", "Pre-University", "University", "Professional"];
+const LEVELS = ["Primary", "Lower Secondary", "Upper Secondary"];
 const EDUCATION_SYSTEMS = ["SPM", "IGCSE"] as const;
 const SYSTEM_SUBJECTS: Record<string, string[]> = {
   SPM: ["Bahasa Melayu", "English", "Mathematics", "Additional Mathematics", "Sejarah", "Science", "Physics", "Chemistry", "Biology", "Geography", "Accounts", "Economics", "Business", "Art", "Islamic Studies"],
@@ -51,10 +47,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
   const [educationSystem, setEducationSystem] = useState<string>("");
   const [level, setLevel] = useState<string>("");
   const [profileSubjects, setProfileSubjects] = useState<string[]>([]);
-  const [deadlines, setDeadlines] = useState<string[]>([]);
   const [dailyStudyHours, setDailyStudyHours] = useState(4);
-  const [deadlineInput, setDeadlineInput] = useState("");
-  const [deadlineDate, setDeadlineDate] = useState<Date | undefined>(undefined);
   const [otherSubjectInput, setOtherSubjectInput] = useState("");
   const [isDirty, setIsDirty] = useState(false);
 
@@ -64,7 +57,6 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
       setEducationSystem(parts[0] ?? "");
       setLevel(parts[1] ?? "");
       setProfileSubjects(profile.subjects ?? []);
-      setDeadlines(profile.deadlines ?? []);
       setDailyStudyHours(profile.dailyStudyHours ?? 4);
     }
   }, [profile]);
@@ -85,27 +77,12 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
     }
   };
 
-  const addDeadline = () => {
-    if (!deadlineInput.trim() || !deadlineDate) return;
-    const entry = `${format(deadlineDate, "yyyy-MM-dd")} · ${deadlineInput.trim()}`;
-    setDeadlines((prev) => [...prev, entry]);
-    setDeadlineInput("");
-    setDeadlineDate(undefined);
-    setIsDirty(true);
-  };
-
-  const removeDeadline = (d: string) => {
-    setDeadlines((prev) => prev.filter((x) => x !== d));
-    setIsDirty(true);
-  };
-
   const handleSave = async () => {
     try {
       await updateProfile.mutateAsync({
         data: {
           level: `${educationSystem} · ${level}`,
           subjects: profileSubjects,
-          deadlines,
           dailyStudyHours,
         },
       });
@@ -343,69 +320,6 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
                       <div className="flex justify-between text-xs text-muted-foreground">
                         <span>1 hr</span><span>12 hrs</span>
                       </div>
-                    </div>
-                  </section>
-
-                  {/* Deadlines */}
-                  <section className="space-y-3">
-                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground uppercase tracking-wider">
-                      <CalendarDays className="w-3.5 h-3.5" />
-                      <span>Deadlines</span>
-                    </div>
-                    <div className="rounded-xl border border-border bg-background p-4 space-y-3">
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <Label className="text-xs text-muted-foreground mb-1 block">Name</Label>
-                          <Input
-                            value={deadlineInput}
-                            onChange={(e) => setDeadlineInput(e.target.value)}
-                            placeholder="e.g. Chemistry Paper 2"
-                            className="rounded-xl text-sm h-8"
-                            onKeyDown={(e) => e.key === "Enter" && addDeadline()}
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-xs text-muted-foreground mb-1 block">Date</Label>
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <Button variant="outline" className="w-full justify-start rounded-xl font-normal h-8 text-xs">
-                                <CalendarDays className="mr-1.5 h-3 w-3" />
-                                {deadlineDate ? format(deadlineDate, "dd MMM") : "Pick date"}
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                              <Calendar mode="single" selected={deadlineDate} onSelect={setDeadlineDate} initialFocus />
-                            </PopoverContent>
-                          </Popover>
-                        </div>
-                      </div>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={addDeadline}
-                        disabled={!deadlineInput.trim() || !deadlineDate}
-                        className="rounded-xl w-full"
-                      >
-                        <Plus className="w-3.5 h-3.5 mr-1.5" /> Add deadline
-                      </Button>
-                      {deadlines.length > 0 && (
-                        <div className="space-y-1.5 pt-1">
-                          {deadlines.map((d) => (
-                            <div key={d} className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40 border border-border">
-                              <div className="flex items-center gap-2 text-xs">
-                                <CalendarDays className="w-3.5 h-3.5 text-primary shrink-0" />
-                                <span className="truncate max-w-[240px]">{d}</span>
-                              </div>
-                              <button
-                                onClick={() => removeDeadline(d)}
-                                className="w-5 h-5 rounded-full hover:bg-destructive/10 flex items-center justify-center text-muted-foreground hover:text-destructive transition-colors shrink-0"
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
                     </div>
                   </section>
 

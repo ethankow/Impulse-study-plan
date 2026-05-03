@@ -6,12 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import {
-  CalendarDays,
   Check,
   Plus,
   X,
@@ -21,9 +18,8 @@ import {
   Clock,
   Save,
 } from "lucide-react";
-import { format } from "date-fns";
 
-const LEVELS = ["Primary", "Lower Secondary", "Upper Secondary", "Pre-University", "University", "Professional"];
+const LEVELS = ["Primary", "Lower Secondary", "Upper Secondary"];
 const EDUCATION_SYSTEMS = ["SPM", "IGCSE"] as const;
 const SYSTEM_SUBJECTS: Record<string, string[]> = {
   SPM: ["Bahasa Melayu", "English", "Mathematics", "Additional Mathematics", "Sejarah", "Science", "Physics", "Chemistry", "Biology", "Geography", "Accounts", "Economics", "Business", "Art", "Islamic Studies"],
@@ -38,10 +34,7 @@ export default function Settings() {
   const [educationSystem, setEducationSystem] = useState<string>("");
   const [level, setLevel] = useState<string>("");
   const [subjects, setSubjects] = useState<string[]>([]);
-  const [deadlines, setDeadlines] = useState<string[]>([]);
   const [dailyStudyHours, setDailyStudyHours] = useState(4);
-  const [deadlineInput, setDeadlineInput] = useState("");
-  const [deadlineDate, setDeadlineDate] = useState<Date | undefined>(undefined);
   const [otherSubjectInput, setOtherSubjectInput] = useState("");
   const [isDirty, setIsDirty] = useState(false);
 
@@ -53,7 +46,6 @@ export default function Settings() {
       setEducationSystem(sys);
       setLevel(lvl);
       setSubjects(profile.subjects ?? []);
-      setDeadlines(profile.deadlines ?? []);
       setDailyStudyHours(profile.dailyStudyHours ?? 4);
     }
   }, [profile]);
@@ -74,27 +66,12 @@ export default function Settings() {
     }
   };
 
-  const addDeadline = () => {
-    if (!deadlineInput.trim() || !deadlineDate) return;
-    const entry = `${format(deadlineDate, "yyyy-MM-dd")} · ${deadlineInput.trim()}`;
-    setDeadlines((prev) => [...prev, entry]);
-    setDeadlineInput("");
-    setDeadlineDate(undefined);
-    setIsDirty(true);
-  };
-
-  const removeDeadline = (d: string) => {
-    setDeadlines((prev) => prev.filter((x) => x !== d));
-    setIsDirty(true);
-  };
-
   const handleSave = async () => {
     try {
       await updateProfile.mutateAsync({
         data: {
           level: `${educationSystem} · ${level}`,
           subjects,
-          deadlines,
           dailyStudyHours,
         },
       });
@@ -123,7 +100,7 @@ export default function Settings() {
           <div className="max-w-3xl mx-auto flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-semibold">Settings</h1>
-              <p className="text-sm text-muted-foreground">Update your subjects, level, and deadlines</p>
+              <p className="text-sm text-muted-foreground">Update your subjects, level, and study hours</p>
             </div>
             {isDirty && (
               <Button className="rounded-xl" onClick={handleSave} disabled={updateProfile.isPending}>
@@ -253,69 +230,6 @@ export default function Settings() {
                   <span>1 hr</span><span>12 hrs</span>
                 </div>
               </div>
-            </motion.div>
-
-            {/* Deadlines */}
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="rounded-2xl border border-border bg-card p-6 space-y-4">
-              <div className="flex items-center gap-2 mb-1">
-                <CalendarDays className="w-5 h-5 text-primary" />
-                <h2 className="font-semibold text-base">Deadlines</h2>
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-sm text-muted-foreground">Deadline name</Label>
-                  <Input
-                    value={deadlineInput}
-                    onChange={(e) => setDeadlineInput(e.target.value)}
-                    placeholder="e.g. Chemistry Paper 2"
-                    className="rounded-2xl"
-                    onKeyDown={(e) => e.key === "Enter" && addDeadline()}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-sm text-muted-foreground">Date</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" className="w-full justify-start rounded-2xl font-normal">
-                        <CalendarDays className="mr-2 h-4 w-4" />
-                        {deadlineDate ? format(deadlineDate, "PPP") : "Choose date"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar mode="single" selected={deadlineDate} onSelect={setDeadlineDate} initialFocus />
-                    </PopoverContent>
-                  </Popover>
-                </div>
-              </div>
-
-              <Button
-                variant="secondary"
-                onClick={addDeadline}
-                disabled={!deadlineInput.trim() || !deadlineDate}
-                className="rounded-2xl"
-              >
-                <Plus className="w-4 h-4 mr-2" /> Add deadline
-              </Button>
-
-              {deadlines.length > 0 && (
-                <div className="space-y-2 pt-2">
-                  {deadlines.map((d) => (
-                    <div key={d} className="flex items-center justify-between p-3 rounded-xl bg-muted/40 border border-border">
-                      <div className="flex items-center gap-2 text-sm">
-                        <CalendarDays className="w-4 h-4 text-primary shrink-0" />
-                        <span>{d}</span>
-                      </div>
-                      <button
-                        onClick={() => removeDeadline(d)}
-                        className="w-6 h-6 rounded-full hover:bg-destructive/10 flex items-center justify-center text-muted-foreground hover:text-destructive transition-colors"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
             </motion.div>
 
             {isDirty && (
