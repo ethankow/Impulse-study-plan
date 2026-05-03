@@ -120,7 +120,7 @@ export default function AmbientCheckInIcons() {
   return (
     <div 
       className="relative w-full h-[100dvh] overflow-hidden flex flex-col items-center justify-between font-sans transition-colors duration-1000"
-      style={{ backgroundColor: 'hsl(240, 18%, 7%)' }}
+      style={{ backgroundColor: 'hsl(240, 14%, 11%)' }}
     >
       {/* Background Ambient Shift */}
       <div 
@@ -154,7 +154,13 @@ export default function AmbientCheckInIcons() {
             <span className="mx-2">•</span>
             Good morning, Alex
           </h2>
-          <h1 className="text-5xl md:text-6xl text-white font-serif tracking-tight leading-tight">
+          <h1
+            className="text-5xl md:text-6xl font-serif tracking-tight leading-tight"
+            style={{
+              color: '#00c9a7',
+              textShadow: '0 0 25px rgba(0,201,167,0.55), 0 0 60px rgba(0,201,167,0.25)',
+            }}
+          >
             How are you<br />feeling today?
           </h1>
         </div>
@@ -181,14 +187,16 @@ export default function AmbientCheckInIcons() {
                   ${isSelected ? 'scale-110' : ''}
                 `}
                 style={{
-                  background: isHovered || isSelected ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.02)',
+                  background: isHovered || isSelected
+                    ? `${mood.color}22`
+                    : `${mood.color}12`,
                   backdropFilter: 'blur(20px)',
                   WebkitBackdropFilter: 'blur(20px)',
-                  border: `1px solid ${isHovered || isSelected ? mood.color + '40' : 'rgba(255,255,255,0.05)'}`,
-                  boxShadow: isHovered || isSelected ? `0 20px 40px -10px ${mood.color}20` : 'none',
+                  border: `1.5px solid ${isHovered || isSelected ? mood.color + '70' : mood.color + '35'}`,
+                  boxShadow: isHovered || isSelected ? `0 20px 40px -10px ${mood.color}30, 0 0 0 1px ${mood.color}20` : 'none',
                   minWidth: '160px',
                   transform: isHovered ? 'translateY(-10px)' : (isSelected ? 'translateY(-20px)' : 'translateY(0)'),
-                  color: isHovered || isSelected ? mood.color : 'rgba(255,255,255,0.7)',
+                  color: mood.color,
                 }}
               >
                 <div className="mb-4">

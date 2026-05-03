@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useGetProfile, useGetTodayMood, useLogMood, useGeneratePlan } from "@workspace/api-client-react";
 import { Layout } from "@/components/layout";
@@ -16,12 +16,40 @@ import {
 } from "@/components/session-window-picker";
 
 const MOODS = [
-  { value: "motivated", emoji: "🔥", label: "Motivated", sub: "Ready to crush it", color: "bg-primary/8 text-primary border-primary/30 hover:bg-primary/14 hover:border-primary/50", glow: "0 0 20px rgba(0,201,167,0.25)" },
-  { value: "okay", emoji: "🙂", label: "Okay", sub: "Feeling pretty good", color: "bg-primary/5 text-primary/80 border-primary/20 hover:bg-primary/10 hover:border-primary/35", glow: "0 0 14px rgba(0,201,167,0.15)" },
-  { value: "neutral", emoji: "😐", label: "Neutral", sub: "Just getting through", color: "bg-card text-foreground border-border hover:bg-muted hover:border-border", glow: "none" },
-  { value: "stressed", emoji: "😰", label: "Stressed", sub: "A lot on my plate", color: "bg-amber-500/8 text-amber-400 border-amber-500/25 hover:bg-amber-500/14 hover:border-amber-500/45", glow: "0 0 16px rgba(245,166,35,0.20)" },
-  { value: "tired", emoji: "😴", label: "Tired", sub: "Low energy today", color: "bg-card text-muted-foreground border-border hover:bg-muted hover:border-muted-foreground/30 hover:text-foreground", glow: "none" },
+  { value: "motivated", label: "Motivated", sub: "Ready to crush it",      color: "bg-teal-500/8   text-teal-400   border-teal-500/30   hover:bg-teal-500/14   hover:border-teal-500/55",   glow: "0 0 18px rgba(0,201,167,0.28)",    iconColor: "#00c9a7" },
+  { value: "okay",      label: "Okay",      sub: "Feeling pretty good",    color: "bg-lime-500/8   text-lime-400   border-lime-500/28   hover:bg-lime-500/14   hover:border-lime-500/52",   glow: "0 0 16px rgba(132,204,22,0.22)",   iconColor: "#84cc16" },
+  { value: "neutral",   label: "Neutral",   sub: "Just getting through",   color: "bg-slate-500/8  text-slate-400  border-slate-500/25  hover:bg-slate-500/14  hover:border-slate-500/48",  glow: "0 0 14px rgba(100,116,139,0.20)",  iconColor: "#64748b" },
+  { value: "stressed",  label: "Stressed",  sub: "A lot on my plate",      color: "bg-amber-500/8  text-amber-400  border-amber-500/28  hover:bg-amber-500/14  hover:border-amber-500/52",  glow: "0 0 16px rgba(245,158,11,0.24)",   iconColor: "#f59e0b" },
+  { value: "tired",     label: "Tired",     sub: "Low energy today",       color: "bg-purple-500/8 text-purple-400 border-purple-500/25 hover:bg-purple-500/14 hover:border-purple-500/48", glow: "0 0 14px rgba(168,85,247,0.22)",   iconColor: "#a855f7" },
 ] as const;
+
+const MOOD_ICONS: Record<string, ReactNode> = {
+  motivated: (
+    <svg viewBox="0 0 48 48" width={22} height={22} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M24 40 L24 12 M16 20 L24 12 L32 20 M24 6 L24 8 M19 9 L21 11 M29 9 L27 11" />
+    </svg>
+  ),
+  okay: (
+    <svg viewBox="0 0 48 48" width={22} height={22} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 24 C14 16, 20 32, 28 24 C32 20, 36 28, 40 24" />
+    </svg>
+  ),
+  neutral: (
+    <svg viewBox="0 0 48 48" width={22} height={22} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 20 L36 20 M12 28 L36 28" />
+    </svg>
+  ),
+  stressed: (
+    <svg viewBox="0 0 48 48" width={22} height={22} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 24 L16 12 L24 36 L34 16 L42 24" />
+    </svg>
+  ),
+  tired: (
+    <svg viewBox="0 0 48 48" width={22} height={22} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M26 10 A16 16 0 1 0 38 28 A12 12 0 0 1 26 10 Z M38 14 A2 2 0 1 1 38 14.1 Z" />
+    </svg>
+  ),
+};
 
 export default function Home() {
   const [, setLocation] = useLocation();
@@ -160,7 +188,13 @@ export default function Home() {
                       ? `How are you feeling now, ${profile?.name || "there"}?`
                       : `Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${profile?.name || "there"}.`}
                   </h1>
-                  <p className="text-lg text-muted-foreground">
+                  <p
+                    className="text-lg font-medium"
+                    style={{
+                      color: '#00c9a7',
+                      textShadow: '0 0 20px rgba(0,201,167,0.5), 0 0 45px rgba(0,201,167,0.22)',
+                    }}
+                  >
                     {forceCheckin ? "Log your current mood and we'll refresh your plan." : "How are you feeling today?"}
                   </p>
                 </motion.div>
@@ -174,14 +208,14 @@ export default function Home() {
                       transition={{ delay: 0.1 + index * 0.07 }}
                       onClick={() => handleMoodSelect(mood.value)}
                       className={`w-full flex items-center gap-4 px-5 py-4 rounded-xl border transition-all duration-150 active:scale-[0.99] hover:scale-[1.005] ${mood.color}`}
-                      style={{ boxShadow: mood.glow === "none" ? undefined : mood.glow }}
+                      style={{ boxShadow: mood.glow }}
                     >
-                      <span className="text-3xl">{mood.emoji}</span>
+                      <span className="shrink-0 opacity-80">{MOOD_ICONS[mood.value]}</span>
                       <div className="text-left flex-1">
                         <div className="text-base font-semibold">{mood.label}</div>
-                        <div className="text-xs opacity-70">{mood.sub}</div>
+                        <div className="text-xs opacity-60">{mood.sub}</div>
                       </div>
-                      <ChevronRight className="w-4 h-4 opacity-40" />
+                      <ChevronRight className="w-4 h-4 opacity-30" />
                     </motion.button>
                   ))}
                 </div>
@@ -196,8 +230,17 @@ export default function Home() {
                 transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
               >
                 <div className="mb-8 text-center">
-                  <div className="text-4xl mb-3">
-                    {MOODS.find((m) => m.value === selectedMood)?.emoji}
+                  <div
+                    className="mb-3 flex items-center justify-center"
+                    style={{ color: MOODS.find((m) => m.value === selectedMood)?.iconColor }}
+                  >
+                    <svg viewBox="0 0 48 48" width={40} height={40} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      {selectedMood === "motivated" && <path d="M24 40 L24 12 M16 20 L24 12 L32 20 M24 6 L24 8 M19 9 L21 11 M29 9 L27 11" />}
+                      {selectedMood === "okay"      && <path d="M8 24 C14 16, 20 32, 28 24 C32 20, 36 28, 40 24" />}
+                      {selectedMood === "neutral"   && <path d="M12 20 L36 20 M12 28 L36 28" />}
+                      {selectedMood === "stressed"  && <path d="M6 24 L16 12 L24 36 L34 16 L42 24" />}
+                      {selectedMood === "tired"     && <path d="M26 10 A16 16 0 1 0 38 28 A12 12 0 0 1 26 10 Z M38 14 A2 2 0 1 1 38 14.1 Z" />}
+                    </svg>
                   </div>
                   <h1 className="text-3xl font-serif text-foreground mb-2">
                     Any specific subjects today?
