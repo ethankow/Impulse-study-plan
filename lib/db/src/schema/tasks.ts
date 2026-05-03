@@ -23,6 +23,8 @@ export const tasksTable = pgTable("tasks", {
   swapCount: integer("swap_count").notNull().default(0),
   sortOrder: integer("sort_order").notNull().default(0),
   manuallyEdited: boolean("manually_edited").notNull().default(false),
+  sessionStart: text("session_start"),
+  sessionEnd: text("session_end"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

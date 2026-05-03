@@ -20,5 +20,7 @@ export interface Task {
   description: string;
   status: TaskStatus;
   swapCount: number;
+  sessionStart?: string | null;
+  sessionEnd?: string | null;
   createdAt: string;
 }

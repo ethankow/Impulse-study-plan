@@ -73,6 +73,11 @@ router.patch("/users/profile", requireAuth, async (req, res): Promise<void> => {
   if (parsed.data.subjectGoals !== undefined) updateData.subjectGoals = parsed.data.subjectGoals;
   if (parsed.data.preferredModel !== undefined) updateData.preferredModel = parsed.data.preferredModel;
 
+  if (Object.keys(updateData).length === 0) {
+    res.json(existing);
+    return;
+  }
+
   const [user] = await db.update(usersTable).set(updateData).where(eq(usersTable.clerkUserId, userId)).returning();
 
   res.json(user);

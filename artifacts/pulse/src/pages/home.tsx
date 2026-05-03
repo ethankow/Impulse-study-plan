@@ -8,6 +8,12 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
+import {
+  SessionWindowPicker,
+  getDefaultSessionStart,
+  getDefaultSessionEnd,
+  isValidSessionWindow,
+} from "@/components/session-window-picker";
 
 const MOODS = [
   { value: "motivated", emoji: "🔥", label: "Motivated", sub: "Ready to crush it", color: "bg-primary/8 text-primary border-primary/30 hover:bg-primary/14 hover:border-primary/50", glow: "0 0 20px rgba(0,201,167,0.25)" },
@@ -24,9 +30,12 @@ export default function Home() {
   const queryClient = useQueryClient();
   const [isGenerating, setIsGenerating] = useState(false);
 
-  const [step, setStep] = useState<"mood" | "subjects">("mood");
+  const [step, setStep] = useState<"mood" | "subjects" | "session">("mood");
   const [selectedMood, setSelectedMood] = useState<string>("");
   const [focusSubjects, setFocusSubjects] = useState<string[]>([]);
+  const [sessionStart, setSessionStart] = useState<string>(() => getDefaultSessionStart());
+  const [sessionEnd, setSessionEnd] = useState<string>(() => getDefaultSessionEnd(getDefaultSessionStart()));
+  const [useSessionWindow, setUseSessionWindow] = useState<boolean>(true);
 
   const forceCheckin = new URLSearchParams(search).get("force") === "1";
 
@@ -44,7 +53,11 @@ export default function Home() {
     }
   }, [profile, isProfileLoading, todayMood, isMoodLoading, setLocation, isGenerating, forceCheckin]);
 
-  const handleGeneratePlan = async (moodValue: string, subjects: string[]) => {
+  const handleGeneratePlan = async (
+    moodValue: string,
+    subjects: string[],
+    session: { start: string; end: string } | null,
+  ) => {
     setIsGenerating(true);
     try {
       await logMood.mutateAsync({ data: { mood: moodValue as any } });
@@ -54,6 +67,7 @@ export default function Home() {
           mood: moodValue as any,
           date: today,
           ...(subjects.length > 0 ? { focusSubjects: subjects } : {}),
+          ...(session ? { sessionStart: session.start, sessionEnd: session.end } : {}),
         },
       });
       queryClient.invalidateQueries();
@@ -69,6 +83,17 @@ export default function Home() {
     setSelectedMood(moodValue);
     setFocusSubjects([]);
     setStep("subjects");
+  };
+
+  const handleProceedToSession = () => {
+    setStep("session");
+  };
+
+  const handleConfirmSession = () => {
+    const sessionPayload = useSessionWindow && isValidSessionWindow(sessionStart, sessionEnd)
+      ? { start: sessionStart, end: sessionEnd }
+      : null;
+    handleGeneratePlan(selectedMood, focusSubjects, sessionPayload);
   };
 
   const toggleSubject = (s: string) => {
@@ -212,16 +237,16 @@ export default function Home() {
                 <div className="space-y-3">
                   <motion.button
                     whileTap={{ scale: 0.98 }}
-                    onClick={() => handleGeneratePlan(selectedMood, focusSubjects)}
+                    onClick={handleProceedToSession}
                     className="w-full py-4 rounded-xl bg-primary text-background font-semibold text-base hover:bg-primary/90 transition-colors"
                     style={{ boxShadow: "0 0 24px rgba(0,201,167,0.3)" }}
                   >
                     {focusSubjects.length > 0
-                      ? `Build my plan · ${focusSubjects.join(", ")}`
-                      : "Build my plan"}
+                      ? `Continue · Focus on ${focusSubjects.join(", ")}`
+                      : "Continue"}
                   </motion.button>
                   <button
-                    onClick={() => handleGeneratePlan(selectedMood, [])}
+                    onClick={() => { setFocusSubjects([]); handleProceedToSession(); }}
                     className="w-full py-3 rounded-xl text-muted-foreground text-sm hover:text-foreground transition-colors"
                   >
                     Skip — surprise me
@@ -233,6 +258,69 @@ export default function Home() {
                   className="mt-6 mx-auto flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
                 >
                   ← Back to mood
+                </button>
+              </motion.div>
+            )}
+
+            {step === "session" && (
+              <motion.div
+                key="session"
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 24 }}
+                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <div className="mb-8 text-center">
+                  <div className="text-4xl mb-3">⏱️</div>
+                  <h1 className="text-3xl font-serif text-foreground mb-2">
+                    When are you studying?
+                  </h1>
+                  <p className="text-muted-foreground">
+                    Pick a window and we'll size your plan to fit.
+                  </p>
+                </div>
+
+                {useSessionWindow && (
+                  <SessionWindowPicker
+                    start={sessionStart}
+                    end={sessionEnd}
+                    onChange={(s, e) => { setSessionStart(s); setSessionEnd(e); }}
+                  />
+                )}
+
+                {!useSessionWindow && (
+                  <div className="rounded-xl border border-dashed border-border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
+                    Using your full daily study time from settings.
+                  </div>
+                )}
+
+                <div className="mt-6 space-y-3">
+                  <motion.button
+                    whileTap={{ scale: 0.98 }}
+                    onClick={handleConfirmSession}
+                    disabled={useSessionWindow && !isValidSessionWindow(sessionStart, sessionEnd)}
+                    className="w-full py-4 rounded-xl bg-primary text-background font-semibold text-base hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    style={{ boxShadow: "0 0 24px rgba(0,201,167,0.3)" }}
+                    data-testid="confirm-session-button"
+                  >
+                    Build my plan
+                  </motion.button>
+                  <button
+                    onClick={() => {
+                      setUseSessionWindow(false);
+                      handleGeneratePlan(selectedMood, focusSubjects, null);
+                    }}
+                    className="w-full py-3 rounded-xl text-muted-foreground text-sm hover:text-foreground transition-colors"
+                  >
+                    Skip — plan for the full day
+                  </button>
+                </div>
+
+                <button
+                  onClick={() => setStep("subjects")}
+                  className="mt-6 mx-auto flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  ← Back to subjects
                 </button>
               </motion.div>
             )}

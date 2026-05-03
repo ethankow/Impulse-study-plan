@@ -750,6 +750,12 @@ components:
           enum: [pending, done, swapped]
         swapCount:
           type: integer
+        sessionStart:
+          type: string
+          nullable: true
+        sessionEnd:
+          type: string
+          nullable: true
         createdAt:
           type: string
       required:
@@ -967,6 +973,16 @@ components:
           enum: [tired, stressed, neutral, okay, motivated]
         date:
           type: string
+        focusSubjects:
+          type: array
+          items:
+            type: string
+        sessionStart:
+          type: string
+          description: "Session start time in HH:MM (24-hour) format"
+        sessionEnd:
+          type: string
+          description: "Session end time in HH:MM (24-hour) format"
       required:
         - mood
         - date

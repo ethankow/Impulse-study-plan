@@ -898,6 +898,41 @@ export default function Plan() {
   const mood = todayMood ? MOOD_LABELS[todayMood.mood] : null;
   const currentTask = displayTasks[currentIndex] ?? null;
 
+  // Session window — read from the first task (all tasks share the same window)
+  const sessionStart = orderedTasks.find((t) => t.sessionStart)?.sessionStart ?? null;
+  const sessionEnd = orderedTasks.find((t) => t.sessionEnd)?.sessionEnd ?? null;
+  const sessionLabel = (() => {
+    if (!sessionStart || !sessionEnd) return null;
+    const fmt = (s: string) => {
+      const m = s.match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return s;
+      const h = parseInt(m[1], 10);
+      const min = m[2];
+      const period = h >= 12 ? "PM" : "AM";
+      const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+      return `${h12}:${min} ${period}`;
+    };
+    return `${fmt(sessionStart)} – ${fmt(sessionEnd)}`;
+  })();
+
+  // End-of-day modal state
+  const [showEndOfDayModal, setShowEndOfDayModal] = useState(false);
+  const [clearingPlan, setClearingPlan] = useState(false);
+
+  const handleClearPlan = async () => {
+    setClearingPlan(true);
+    try {
+      await Promise.all(orderedTasks.map((t) => deleteTask.mutateAsync({ id: t.id })));
+      queryClient.invalidateQueries({ queryKey: getGetTasksQueryKey({ date: today }) });
+      setShowEndOfDayModal(false);
+      toast({ title: "Plan cleared — check in when you're ready." });
+    } catch {
+      toast({ title: "Failed to clear plan", variant: "destructive" });
+    } finally {
+      setClearingPlan(false);
+    }
+  };
+
   return (
     <Layout>
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
@@ -914,7 +949,14 @@ export default function Plan() {
                   </span>
                 )}
               </div>
-              {profile?.level && <p className="text-sm text-muted-foreground mt-0.5">{profile.level}</p>}
+              {sessionLabel ? (
+                <p className="text-sm text-primary/90 mt-0.5 flex items-center gap-1.5" data-testid="session-window-label">
+                  <Clock className="w-3.5 h-3.5" />
+                  Today's session · {sessionLabel}
+                </p>
+              ) : profile?.level && (
+                <p className="text-sm text-muted-foreground mt-0.5">{profile.level}</p>
+              )}
             </div>
             <div className="flex items-center gap-2">
               {mood && (
@@ -1012,12 +1054,27 @@ export default function Plan() {
                 <div className="w-6 h-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
               </div>
             ) : orderedTasks.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-32 space-y-4 text-center">
-                <div className="w-14 h-14 rounded-lg bg-muted flex items-center justify-center">
-                  <Zap className="w-6 h-6 text-muted-foreground" />
+              <div className="flex flex-col items-center justify-center py-32 space-y-5 text-center">
+                <div className="w-16 h-16 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center">
+                  <CalendarDays className="w-7 h-7 text-primary" />
                 </div>
-                <p className="text-muted-foreground">No plan yet — log your mood to get started.</p>
-                <Button size="sm" variant="outline" onClick={() => setLocation("/home")} className="rounded-md">Check in now</Button>
+                <div className="space-y-1.5 max-w-sm">
+                  <p className="text-lg font-medium text-foreground">Your plan is clear.</p>
+                  <p className="text-sm text-muted-foreground">
+                    {todayMood
+                      ? "Ready for another study session? Check in to build a new plan."
+                      : "Check in with how you're feeling and we'll build a plan for your next session."}
+                  </p>
+                </div>
+                <Button
+                  size="lg"
+                  onClick={() => setLocation("/home?force=1")}
+                  className="rounded-xl px-6 font-semibold"
+                  style={{ boxShadow: "0 0 20px rgba(0,201,167,0.30)" }}
+                  data-testid="empty-state-checkin"
+                >
+                  Check in to create study plan
+                </Button>
               </div>
             ) : (
               <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
@@ -1190,10 +1247,15 @@ export default function Plan() {
                       className="rounded-lg border border-[hsl(156_18%_25%)] bg-[hsl(156_18%_8%)] p-4 text-center space-y-2.5"
                     >
                       <div className="text-2xl">🎉</div>
-                      <p className="font-medium text-[hsl(156_18%_70%)] text-sm">All tasks complete!</p>
-                      <p className="text-xs text-muted-foreground">Great work today.</p>
-                      <Button size="sm" className="w-full rounded-md text-xs h-7" onClick={() => setLocation("/home?force=1")}>
-                        Log end-of-day mood
+                      <p className="font-medium text-[hsl(156_18%_70%)] text-sm">Session complete!</p>
+                      <p className="text-xs text-muted-foreground">Great work. What's next?</p>
+                      <Button
+                        size="sm"
+                        className="w-full rounded-md text-xs h-7"
+                        onClick={() => setShowEndOfDayModal(true)}
+                        data-testid="end-of-session-button"
+                      >
+                        Wrap up session
                       </Button>
                     </motion.div>
                   )}
@@ -1344,6 +1406,62 @@ export default function Plan() {
           </div>
         </div>
       </div>
+
+      {/* End-of-session modal */}
+      <AnimatePresence>
+        {showEndOfDayModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4"
+            onClick={() => !clearingPlan && setShowEndOfDayModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 12 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 12 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="text-center mb-5">
+                <div className="text-4xl mb-2">🌿</div>
+                <h2 className="text-xl font-serif text-foreground">Nice session.</h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  What would you like to do next?
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <button
+                  onClick={() => { setShowEndOfDayModal(false); setLocation("/home?force=1"); }}
+                  className="w-full py-3.5 rounded-xl bg-primary text-background font-semibold text-sm hover:bg-primary/90 transition-colors"
+                  style={{ boxShadow: "0 0 18px rgba(0,201,167,0.28)" }}
+                  data-testid="start-another-session"
+                >
+                  Start another study session
+                </button>
+                <button
+                  onClick={handleClearPlan}
+                  disabled={clearingPlan}
+                  className="w-full py-3 rounded-xl border border-border bg-card text-foreground font-medium text-sm hover:bg-muted transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                  data-testid="wait-till-later"
+                >
+                  {clearingPlan && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  Wait till later — clear plan
+                </button>
+                <button
+                  onClick={() => setShowEndOfDayModal(false)}
+                  className="w-full py-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  Stay on plan
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </Layout>
   );
 }

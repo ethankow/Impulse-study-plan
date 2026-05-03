@@ -116,6 +116,8 @@ export interface Task {
   description: string;
   status: TaskStatus;
   swapCount: number;
+  sessionStart?: string | null;
+  sessionEnd?: string | null;
   createdAt: string;
 }
 
@@ -300,6 +302,11 @@ export const GeneratePlanBodyMood = {
 export interface GeneratePlanBody {
   mood: GeneratePlanBodyMood;
   date: string;
+  focusSubjects?: string[];
+  /** Session start time in HH:MM (24-hour) format */
+  sessionStart?: string;
+  /** Session end time in HH:MM (24-hour) format */
+  sessionEnd?: string;
 }
 
 export interface SwapTaskBody {

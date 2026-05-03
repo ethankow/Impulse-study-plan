@@ -108,23 +108,39 @@ router.post("/plan/generate", requireAuth, async (req, res): Promise<void> => {
     return;
   }
 
+  // Validate session window: HH:MM (24h), both-or-none, end > start, max 8h.
+  const ss = parsed.data.sessionStart;
+  const se = parsed.data.sessionEnd;
+  if ((ss && !se) || (!ss && se)) {
+    res.status(400).json({ error: "sessionStart and sessionEnd must both be provided" });
+    return;
+  }
+  if (ss && se) {
+    const re = /^([01]\d|2[0-3]):[0-5]\d$/;
+    if (!re.test(ss) || !re.test(se)) {
+      res.status(400).json({ error: "session times must be HH:MM (24h)" });
+      return;
+    }
+    const toMin = (s: string) => parseInt(s.slice(0, 2), 10) * 60 + parseInt(s.slice(3, 5), 10);
+    const dur = toMin(se) - toMin(ss);
+    if (dur <= 0) {
+      res.status(400).json({ error: "sessionEnd must be after sessionStart" });
+      return;
+    }
+    if (dur > 8 * 60) {
+      res.status(400).json({ error: "session length cannot exceed 8 hours" });
+      return;
+    }
+  }
+
   const [user] = await db.select().from(usersTable).where(eq(usersTable.clerkUserId, userId)).limit(1);
   if (!user) {
     res.status(404).json({ error: "No user profile found" });
     return;
   }
 
-  const existingTasks = await db
-    .select()
-    .from(tasksTable)
-    .where(and(eq(tasksTable.clerkUserId, userId), eq(tasksTable.date, parsed.data.date)));
-  const hasManualEdits = existingTasks.some((t) => t.manuallyEdited);
-  if (hasManualEdits) {
-    req.log.info("Skipping plan generation — day has manual edits");
-    res.json(existingTasks.filter((t) => t.status !== "swapped"));
-    return;
-  }
-
+  // Manual edits no longer block regeneration — every check-in/regenerate
+  // call wipes the day and produces a fresh plan.
   const since = new Date();
   since.setDate(since.getDate() - 7);
   const sinceStr = since.toISOString().slice(0, 10);
@@ -160,6 +176,8 @@ router.post("/plan/generate", requireAuth, async (req, res): Promise<void> => {
     dayOfWeek: getDayOfWeek(),
     recentHistory,
     focusSubjects: parsed.data.focusSubjects,
+    sessionStart: parsed.data.sessionStart,
+    sessionEnd: parsed.data.sessionEnd,
   });
 
   await db.delete(tasksTable).where(and(eq(tasksTable.clerkUserId, userId), eq(tasksTable.date, parsed.data.date)));
@@ -177,6 +195,8 @@ router.post("/plan/generate", requireAuth, async (req, res): Promise<void> => {
     swapCount: 0,
     sortOrder: i,
     manuallyEdited: false,
+    sessionStart: parsed.data.sessionStart ?? null,
+    sessionEnd: parsed.data.sessionEnd ?? null,
   }));
 
   const inserted = await db.insert(tasksTable).values(rows).returning();

@@ -119,6 +119,8 @@ export const GetTasksResponseItem = zod.object({
   description: zod.string(),
   status: zod.enum(["pending", "done", "swapped"]),
   swapCount: zod.number(),
+  sessionStart: zod.string().nullish(),
+  sessionEnd: zod.string().nullish(),
   createdAt: zod.string(),
 });
 export const GetTasksResponse = zod.array(GetTasksResponseItem);
@@ -193,6 +195,8 @@ export const UpdateTaskResponse = zod.object({
   description: zod.string(),
   status: zod.enum(["pending", "done", "swapped"]),
   swapCount: zod.number(),
+  sessionStart: zod.string().nullish(),
+  sessionEnd: zod.string().nullish(),
   createdAt: zod.string(),
 });
 
@@ -225,6 +229,8 @@ export const UpdateTaskStatusResponse = zod.object({
   description: zod.string(),
   status: zod.enum(["pending", "done", "swapped"]),
   swapCount: zod.number(),
+  sessionStart: zod.string().nullish(),
+  sessionEnd: zod.string().nullish(),
   createdAt: zod.string(),
 });
 
@@ -333,6 +339,15 @@ export const SendChatMessageResponse = zod.object({
 export const GeneratePlanBody = zod.object({
   mood: zod.enum(["tired", "stressed", "neutral", "okay", "motivated"]),
   date: zod.string(),
+  focusSubjects: zod.array(zod.string()).optional(),
+  sessionStart: zod
+    .string()
+    .optional()
+    .describe("Session start time in HH:MM (24-hour) format"),
+  sessionEnd: zod
+    .string()
+    .optional()
+    .describe("Session end time in HH:MM (24-hour) format"),
 });
 
 export const GeneratePlanResponseItem = zod.object({
@@ -346,6 +361,8 @@ export const GeneratePlanResponseItem = zod.object({
   description: zod.string(),
   status: zod.enum(["pending", "done", "swapped"]),
   swapCount: zod.number(),
+  sessionStart: zod.string().nullish(),
+  sessionEnd: zod.string().nullish(),
   createdAt: zod.string(),
 });
 export const GeneratePlanResponse = zod.array(GeneratePlanResponseItem);
@@ -369,6 +386,8 @@ export const SwapTaskResponse = zod.object({
   description: zod.string(),
   status: zod.enum(["pending", "done", "swapped"]),
   swapCount: zod.number(),
+  sessionStart: zod.string().nullish(),
+  sessionEnd: zod.string().nullish(),
   createdAt: zod.string(),
 });
 

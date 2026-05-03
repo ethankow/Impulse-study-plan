@@ -10,4 +10,9 @@ import type { GeneratePlanBodyMood } from "./generatePlanBodyMood";
 export interface GeneratePlanBody {
   mood: GeneratePlanBodyMood;
   date: string;
+  focusSubjects?: string[];
+  /** Session start time in HH:MM (24-hour) format */
+  sessionStart?: string;
+  /** Session end time in HH:MM (24-hour) format */
+  sessionEnd?: string;
 }

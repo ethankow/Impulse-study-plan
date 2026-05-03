@@ -133,6 +133,71 @@ function SignUpPage() {
   );
 }
 
+/**
+ * Tracks user activity. If they leave the tab and come back after >60 minutes,
+ * we redirect them to the check-in flow so the AI can re-plan based on how
+ * they're feeling now (and the time of day they have left).
+ */
+const INACTIVITY_THRESHOLD_MS = 60 * 60 * 1000; // 60 minutes
+const ACTIVITY_KEY = "pulse:lastActiveAt";
+
+function InactivityWatcher() {
+  const [location, setLocation] = useLocation();
+  const { user } = useClerk();
+
+  useEffect(() => {
+    const stamp = () => {
+      try { localStorage.setItem(ACTIVITY_KEY, String(Date.now())); } catch {}
+    };
+
+    const checkAndStamp = () => {
+      if (!user) { stamp(); return; }
+
+      // Don't redirect from auth/landing/check-in/onboarding pages.
+      const skipPaths = ["/", "/sign-in", "/sign-up", "/home", "/onboarding"];
+      const onSkipPage = skipPaths.some(
+        (p) => location === p || location.startsWith(p + "/") || location.startsWith(p + "?"),
+      );
+
+      let last = 0;
+      try {
+        const raw = localStorage.getItem(ACTIVITY_KEY);
+        last = raw ? parseInt(raw, 10) : 0;
+      } catch {}
+
+      const now = Date.now();
+      const idle = last > 0 && now - last > INACTIVITY_THRESHOLD_MS;
+
+      if (idle && !onSkipPage) {
+        setLocation("/home?force=1");
+      }
+      // Always refresh the timestamp on activity.
+      try { localStorage.setItem(ACTIVITY_KEY, String(now)); } catch {}
+    };
+
+    // Stamp immediately so we always have a baseline for next visit.
+    stamp();
+
+    const onVisible = () => { if (!document.hidden) checkAndStamp(); };
+    const onFocus = () => checkAndStamp();
+    const onActivity = () => stamp();
+
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("pointerdown", onActivity);
+    window.addEventListener("keydown", onActivity);
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("pointerdown", onActivity);
+      window.removeEventListener("keydown", onActivity);
+    };
+  }, [location, setLocation, user]);
+
+  return null;
+}
+
 function ClerkQueryClientCacheInvalidator() {
   const { addListener } = useClerk();
   const qc = useQueryClient();
@@ -263,6 +328,7 @@ function ClerkProviderWithRoutes() {
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
+        <InactivityWatcher />
         <TooltipProvider>
           <TimerProvider>
             <AppRouter />

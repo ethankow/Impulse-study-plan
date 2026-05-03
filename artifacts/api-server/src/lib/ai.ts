@@ -38,6 +38,27 @@ interface PlanContext {
   dayOfWeek: string;
   recentHistory: Array<{ date: string; completed: number; total: number }>;
   focusSubjects?: string[];
+  sessionStart?: string;
+  sessionEnd?: string;
+}
+
+function parseHHMM(s: string): number | null {
+  const m = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const h = parseInt(m[1], 10);
+  const min = parseInt(m[2], 10);
+  if (h < 0 || h > 23 || min < 0 || min > 59) return null;
+  return h * 60 + min;
+}
+
+function formatTime12(s: string): string {
+  const m = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return s;
+  const h = parseInt(m[1], 10);
+  const min = m[2];
+  const period = h >= 12 ? "PM" : "AM";
+  const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${h12}:${min} ${period}`;
 }
 
 function normalizeSubject(value: string) {
@@ -123,9 +144,25 @@ export async function generateDailyPlan(ctx: PlanContext): Promise<TaskInput[]> 
     motivated: "The student is highly motivated. Generate 8-10 tasks with higher difficulty, deeper focus sessions, and more study time. Include some challenging topics.",
   };
 
-  const studyMinutes = Math.round(ctx.dailyStudyHours * 60);
+  // ── Session window ───────────────────────────────────────────
+  // If the student picked a specific session window (e.g. 4 PM → 7 PM)
+  // we size the plan to that window instead of the user's default daily hours.
+  let sessionMinutes: number | null = null;
+  let sessionWindowLabel = "";
+  if (ctx.sessionStart && ctx.sessionEnd) {
+    const start = parseHHMM(ctx.sessionStart);
+    const end = parseHHMM(ctx.sessionEnd);
+    if (start !== null && end !== null && end > start) {
+      sessionMinutes = end - start;
+      sessionWindowLabel = `${formatTime12(ctx.sessionStart)} – ${formatTime12(ctx.sessionEnd)}`;
+    }
+  }
+  const studyMinutes = sessionMinutes ?? Math.round(ctx.dailyStudyHours * 60);
   const minSession = Math.max(15, Math.round(studyMinutes / 10));
   const maxSession = Math.max(25, Math.round(studyMinutes / 5));
+  const sessionBlock = sessionWindowLabel
+    ? `\n📅 STUDY SESSION WINDOW: ${sessionWindowLabel} (${Math.round(studyMinutes)} minutes total)\n→ Plan ONLY for this window. Total task durations should sum to roughly ${studyMinutes} minutes — do NOT plan for the full day.\n`
+    : "";
 
   // ── Deadline urgency analysis ────────────────────────────────
   const urgentDeadlines = computeUrgentDeadlines(ctx.deadlines, ctx.date);
@@ -237,6 +274,7 @@ ${focusedStruggling.length > 0 ? `• These focus subjects have flagged weak cha
 
   const prompt = `${focusOnlyMode ? `SYSTEM CONSTRAINT (absolute): The student is in EXCLUSIVE FOCUS MODE for [${focusedSubjects.join(", ")}]. Study tasks MUST contain ONLY these subjects — zero exceptions. Any study task with a different subject is invalid.\n\n` : ""}You are an expert student productivity coach. Generate a personalized daily study plan for ${ctx.name}.
 ${focusBlock}
+${sessionBlock}
 ${!focusOnlyMode ? urgencyBlock : ""}
 Student Profile:
 - Academic level: ${ctx.level}
