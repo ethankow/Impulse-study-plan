@@ -14,9 +14,38 @@ export default function LandingPage() {
 
   return (
     <div
-      className="min-h-[100dvh] flex flex-col"
+      className="min-h-[100dvh] flex flex-col relative overflow-hidden"
       style={{ background: "hsl(var(--background))", color: "hsl(var(--foreground))" }}
     >
+      {/* ── Decorative background ─────────────────────────────────── */}
+      <div className="pointer-events-none select-none" aria-hidden="true">
+        {/* Dot grid */}
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: "radial-gradient(circle, rgba(0,201,167,0.10) 1px, transparent 1px)",
+            backgroundSize: "30px 30px",
+          }}
+        />
+        {/* Top-right concentric rings */}
+        <div className="absolute" style={{ top: -160, right: -180, width: 640, height: 640, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.14)" }} />
+        <div className="absolute" style={{ top: -80, right: -100, width: 440, height: 440, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.18)" }} />
+        <div className="absolute" style={{ top: 10, right: -30, width: 270, height: 270, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.22)" }} />
+        {/* Bottom-left rings */}
+        <div className="absolute" style={{ bottom: -140, left: -160, width: 500, height: 500, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.12)" }} />
+        <div className="absolute" style={{ bottom: -60, left: -80, width: 300, height: 300, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.16)" }} />
+        {/* Top center glow */}
+        <div
+          className="absolute"
+          style={{
+            top: -120, left: "50%", transform: "translateX(-50%)",
+            width: 600, height: 300,
+            background: "radial-gradient(ellipse at center, rgba(0,201,167,0.07) 0%, transparent 70%)",
+            filter: "blur(40px)",
+          }}
+        />
+      </div>
+
       {/* Nav */}
       <nav className="flex items-center justify-between px-8 py-5 border-b" style={{ borderColor: "hsl(var(--border))" }}>
         <div className="flex items-center gap-2.5">

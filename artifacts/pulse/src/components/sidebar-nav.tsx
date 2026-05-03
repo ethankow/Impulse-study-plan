@@ -1,19 +1,18 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { CalendarDays, MessageSquare, BarChart2, Zap, Settings, BookOpen, Calendar, Sun, Moon, Trophy, ClipboardList, CheckCircle2, LogOut } from "lucide-react";
+import { CalendarDays, BarChart2, Zap, Settings, BookOpen, Calendar, Sun, Moon, Trophy, ClipboardList, CheckCircle2, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
 import { useClerk, useUser } from "@clerk/react";
 import { SettingsPanel } from "@/components/settings-panel";
 
 const NAV_ITEMS = [
-  { href: "/plan", icon: CalendarDays, label: "Study Plan" },
-  { href: "/calendar", icon: Calendar, label: "Calendar" },
-  { href: "/subjects", icon: BookOpen, label: "Subjects" },
-  { href: "/quiz", icon: ClipboardList, label: "Quiz" },
-  { href: "/coach", icon: MessageSquare, label: "AI Coach" },
-  { href: "/rank", icon: Trophy, label: "Rank" },
-  { href: "/progress", icon: BarChart2, label: "Progress" },
+  { href: "/plan",     icon: CalendarDays, label: "Study Plan" },
+  { href: "/calendar", icon: Calendar,     label: "Calendar" },
+  { href: "/subjects", icon: BookOpen,     label: "Subjects" },
+  { href: "/quiz",     icon: ClipboardList,label: "Quiz" },
+  { href: "/rank",     icon: Trophy,       label: "Rank" },
+  { href: "/progress", icon: BarChart2,    label: "Progress" },
 ];
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");

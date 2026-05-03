@@ -56,6 +56,12 @@ export function Layout({
     <div className="min-h-screen w-full bg-background flex relative overflow-hidden">
       <div className="aurora-blob" aria-hidden="true" />
       {moodGlow}
+      {/* Decorative rings */}
+      <div aria-hidden="true" className="pointer-events-none">
+        <div className="fixed" style={{ top: -80, right: 180, width: 380, height: 380, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.05)" }} />
+        <div className="fixed" style={{ top: 40, right: 220, width: 220, height: 220, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.04)" }} />
+        <div className="fixed" style={{ bottom: 60, right: 80, width: 160, height: 160, borderRadius: "50%", border: "1px solid rgba(0,201,167,0.04)" }} />
+      </div>
       <SidebarNav />
       <div className="flex-1 flex flex-col ml-56 relative z-10">
         <AnimatePresence mode="wait">

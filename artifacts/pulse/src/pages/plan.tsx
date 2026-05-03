@@ -56,6 +56,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTimer } from "@/contexts/timer-context";
+import { CoachWidget } from "@/components/coach-widget";
 
 /* ── Deadline urgency helpers ──────────────────────────────────── */
 function parseDeadline(s: string): { date: string; name: string } | null {
@@ -963,6 +964,7 @@ export default function Plan() {
   ];
 
   return (
+    <>
     <Layout>
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
         {/* Top bar */}
@@ -1548,5 +1550,7 @@ export default function Plan() {
         )}
       </AnimatePresence>
     </Layout>
+    <CoachWidget />
+    </>
   );
 }
