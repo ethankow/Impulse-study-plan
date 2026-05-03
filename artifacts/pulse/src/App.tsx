@@ -149,8 +149,14 @@ function InactivityWatcher() {
   useEffect(() => {
     if (!user) return;
 
-    const skipPaths = ["/", "/sign-in", "/sign-up", "/home", "/onboarding"];
+    // Don't fire on landing/auth/onboarding (no plan to refresh) or when
+    // the user is already in a forced check-in.
+    const skipPaths = ["/", "/sign-in", "/sign-up", "/onboarding"];
+    const isAlreadyForcedHome = () =>
+      (location === "/home" || location.startsWith("/home?")) &&
+      new URLSearchParams(location.split("?")[1] ?? "").get("force") === "1";
     const onSkipPage = () =>
+      isAlreadyForcedHome() ||
       skipPaths.some(
         (p) => location === p || location.startsWith(p + "/") || location.startsWith(p + "?"),
       );

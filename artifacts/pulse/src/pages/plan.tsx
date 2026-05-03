@@ -989,6 +989,17 @@ export default function Plan() {
                 <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
                 Regenerate
               </Button>
+              {orderedTasks.length > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-md text-xs h-8"
+                  onClick={openEndOfDayModal}
+                  data-testid="wrap-session-header"
+                >
+                  Wrap up session
+                </Button>
+              )}
               <Button size="sm" className="rounded-md text-xs h-8" onClick={() => setLocation("/home?force=1")}>
                 <CalendarDays className="w-3.5 h-3.5 mr-1.5" />
                 New check-in
