@@ -20,6 +20,7 @@ import {
 } from "@workspace/api-client-react";
 import type { Task } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+
 import { Layout } from "@/components/layout";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
@@ -675,8 +676,8 @@ export default function Plan() {
   const [swappingId, setSwappingId] = useState<number | null>(null);
   const [expandedTasks, setExpandedTasks] = useState<Set<number>>(new Set());
 
-  const { data: profile, isLoading: profileLoading } = useGetProfile({ query: { retry: false } });
-  const { data: todayMood } = useGetTodayMood({ query: { retry: false } });
+  const { data: profile, isLoading: profileLoading } = useGetProfile();
+  const { data: todayMood } = useGetTodayMood();
   const { data: tasks = [], isLoading: tasksLoading } = useGetTasks({ date: today });
   const updateStatus = useUpdateTaskStatus();
   const swapTask = useSwapTask();
@@ -867,7 +868,7 @@ export default function Plan() {
     const name = newHabitInput.trim();
     if (!name) return;
     try {
-      await createHabit.mutateAsync({ data: { name, frequency: "daily" } });
+      await createHabit.mutateAsync({ data: { name } });
       queryClient.invalidateQueries({ queryKey: getGetHabitsQueryKey() });
       setNewHabitInput("");
       setAddingHabit(false);

@@ -598,6 +598,26 @@ components:
       required:
         - error
 
+    AssessmentEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        mark:
+          type: number
+        total:
+          type: number
+        date:
+          type: string
+      required:
+        - id
+        - name
+        - mark
+        - total
+        - date
+
     UserProfile:
       type: object
       properties:
@@ -627,6 +647,18 @@ components:
             type: array
             items:
               type: string
+        subjectMarks:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: "#/components/schemas/AssessmentEntry"
+        subjectGoals:
+          type: object
+          additionalProperties:
+            type: number
+        preferredModel:
+          type: string
         createdAt:
           type: string
       required:
@@ -638,6 +670,9 @@ components:
         - deadlines
         - dailyStudyHours
         - subjectChapters
+        - subjectMarks
+        - subjectGoals
+        - preferredModel
         - createdAt
 
     CreateProfileBody:
@@ -696,6 +731,18 @@ components:
             type: array
             items:
               type: string
+        subjectMarks:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: "#/components/schemas/AssessmentEntry"
+        subjectGoals:
+          type: object
+          additionalProperties:
+            type: number
+        preferredModel:
+          type: string
 
     MoodLog:
       type: object
@@ -750,6 +797,10 @@ components:
           enum: [pending, done, swapped]
         swapCount:
           type: integer
+        sortOrder:
+          type: integer
+        manuallyEdited:
+          type: boolean
         sessionStart:
           type: string
           nullable: true
@@ -769,6 +820,8 @@ components:
         - description
         - status
         - swapCount
+        - sortOrder
+        - manuallyEdited
         - createdAt
 
     CreateTasksBody:

@@ -159,7 +159,7 @@ type DrawerTab = "performance" | "goal" | "chapters";
 export default function SubjectsPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { data: profile, isLoading } = useGetProfile({ query: { retry: false } });
+  const { data: profile, isLoading } = useGetProfile();
   const { data: stats = [] } = useSubjectStats();
   const updateProfile = useUpdateProfile();
 

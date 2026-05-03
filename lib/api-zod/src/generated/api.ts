@@ -27,6 +27,20 @@ export const GetProfileResponse = zod.object({
   deadlines: zod.array(zod.string()),
   dailyStudyHours: zod.number(),
   subjectChapters: zod.record(zod.string(), zod.array(zod.string())),
+  subjectMarks: zod.record(
+    zod.string(),
+    zod.array(
+      zod.object({
+        id: zod.string(),
+        name: zod.string(),
+        mark: zod.number(),
+        total: zod.number(),
+        date: zod.string(),
+      }),
+    ),
+  ),
+  subjectGoals: zod.record(zod.string(), zod.number()),
+  preferredModel: zod.string(),
   createdAt: zod.string(),
 });
 
@@ -53,6 +67,22 @@ export const UpdateProfileBody = zod.object({
   deadlines: zod.array(zod.string()).optional(),
   dailyStudyHours: zod.number().optional(),
   subjectChapters: zod.record(zod.string(), zod.array(zod.string())).optional(),
+  subjectMarks: zod
+    .record(
+      zod.string(),
+      zod.array(
+        zod.object({
+          id: zod.string(),
+          name: zod.string(),
+          mark: zod.number(),
+          total: zod.number(),
+          date: zod.string(),
+        }),
+      ),
+    )
+    .optional(),
+  subjectGoals: zod.record(zod.string(), zod.number()).optional(),
+  preferredModel: zod.string().optional(),
 });
 
 export const UpdateProfileResponse = zod.object({
@@ -64,6 +94,20 @@ export const UpdateProfileResponse = zod.object({
   deadlines: zod.array(zod.string()),
   dailyStudyHours: zod.number(),
   subjectChapters: zod.record(zod.string(), zod.array(zod.string())),
+  subjectMarks: zod.record(
+    zod.string(),
+    zod.array(
+      zod.object({
+        id: zod.string(),
+        name: zod.string(),
+        mark: zod.number(),
+        total: zod.number(),
+        date: zod.string(),
+      }),
+    ),
+  ),
+  subjectGoals: zod.record(zod.string(), zod.number()),
+  preferredModel: zod.string(),
   createdAt: zod.string(),
 });
 
@@ -119,6 +163,8 @@ export const GetTasksResponseItem = zod.object({
   description: zod.string(),
   status: zod.enum(["pending", "done", "swapped"]),
   swapCount: zod.number(),
+  sortOrder: zod.number(),
+  manuallyEdited: zod.boolean(),
   sessionStart: zod.string().nullish(),
   sessionEnd: zod.string().nullish(),
   createdAt: zod.string(),
@@ -195,6 +241,8 @@ export const UpdateTaskResponse = zod.object({
   description: zod.string(),
   status: zod.enum(["pending", "done", "swapped"]),
   swapCount: zod.number(),
+  sortOrder: zod.number(),
+  manuallyEdited: zod.boolean(),
   sessionStart: zod.string().nullish(),
   sessionEnd: zod.string().nullish(),
   createdAt: zod.string(),
@@ -229,6 +277,8 @@ export const UpdateTaskStatusResponse = zod.object({
   description: zod.string(),
   status: zod.enum(["pending", "done", "swapped"]),
   swapCount: zod.number(),
+  sortOrder: zod.number(),
+  manuallyEdited: zod.boolean(),
   sessionStart: zod.string().nullish(),
   sessionEnd: zod.string().nullish(),
   createdAt: zod.string(),
@@ -361,6 +411,8 @@ export const GeneratePlanResponseItem = zod.object({
   description: zod.string(),
   status: zod.enum(["pending", "done", "swapped"]),
   swapCount: zod.number(),
+  sortOrder: zod.number(),
+  manuallyEdited: zod.boolean(),
   sessionStart: zod.string().nullish(),
   sessionEnd: zod.string().nullish(),
   createdAt: zod.string(),
@@ -386,6 +438,8 @@ export const SwapTaskResponse = zod.object({
   description: zod.string(),
   status: zod.enum(["pending", "done", "swapped"]),
   swapCount: zod.number(),
+  sortOrder: zod.number(),
+  manuallyEdited: zod.boolean(),
   sessionStart: zod.string().nullish(),
   sessionEnd: zod.string().nullish(),
   createdAt: zod.string(),

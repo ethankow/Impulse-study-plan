@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { useGetTodayMood } from "@workspace/api-client-react";
+import { useGetTodayMood, getGetTodayMoodQueryKey } from "@workspace/api-client-react";
 import { useClerk } from "@clerk/react";
 
 const MOOD_COLORS: Record<string, string> = {
@@ -25,11 +25,11 @@ export function MoodGlowProvider({ children }: { children: ReactNode }) {
   const { user } = useClerk();
 
   const { data: todayMood } = useGetTodayMood({
-    query: { enabled: !!user, retry: false },
+    query: { queryKey: getGetTodayMoodQueryKey(), enabled: !!user },
   });
 
   const todayColor: string | null = todayMood
-    ? (MOOD_COLORS[(todayMood as any).mood] ?? null)
+    ? (MOOD_COLORS[todayMood.mood] ?? null)
     : null;
 
   const glowColor = overrideColor ?? todayColor;

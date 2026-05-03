@@ -53,7 +53,7 @@ export default function CalendarPage() {
   const monthKey = format(currentMonth, "yyyy-MM");
 
   const { data: events = [] } = useGetCalendarEvents({ month: monthKey });
-  const { data: profile } = useGetProfile({ query: { retry: false } });
+  const { data: profile } = useGetProfile();
   const createEvent = useCreateCalendarEvent();
   const deleteEvent = useDeleteCalendarEvent();
 

@@ -28,7 +28,7 @@ const SYSTEM_SUBJECTS: Record<string, string[]> = {
 
 export default function Settings() {
   const { toast } = useToast();
-  const { data: profile, isLoading } = useGetProfile({ query: { retry: false } });
+  const { data: profile, isLoading } = useGetProfile();
   const updateProfile = useUpdateProfile();
 
   const [educationSystem, setEducationSystem] = useState<string>("");

@@ -20,6 +20,8 @@ export interface Task {
   description: string;
   status: TaskStatus;
   swapCount: number;
+  sortOrder: number;
+  manuallyEdited: boolean;
   sessionStart?: string | null;
   sessionEnd?: string | null;
   createdAt: string;

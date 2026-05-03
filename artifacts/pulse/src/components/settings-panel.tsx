@@ -41,7 +41,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
   const { toast } = useToast();
   const { theme, setTheme } = useTheme();
   const isDark = theme === "dark";
-  const { data: profile, isLoading } = useGetProfile({ query: { retry: false } });
+  const { data: profile, isLoading } = useGetProfile();
   const updateProfile = useUpdateProfile();
 
   const [educationSystem, setEducationSystem] = useState<string>("");

@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { UpdateProfileBodySubjectChapters } from "./updateProfileBodySubjectChapters";
+import type { UpdateProfileBodySubjectGoals } from "./updateProfileBodySubjectGoals";
+import type { UpdateProfileBodySubjectMarks } from "./updateProfileBodySubjectMarks";
 
 export interface UpdateProfileBody {
   name?: string;
@@ -15,4 +17,7 @@ export interface UpdateProfileBody {
   deadlines?: string[];
   dailyStudyHours?: number;
   subjectChapters?: UpdateProfileBodySubjectChapters;
+  subjectMarks?: UpdateProfileBodySubjectMarks;
+  subjectGoals?: UpdateProfileBodySubjectGoals;
+  preferredModel?: string;
 }

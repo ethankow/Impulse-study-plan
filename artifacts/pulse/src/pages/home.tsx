@@ -1,7 +1,7 @@
 import { useState, useEffect, type ReactNode } from "react";
 import { useMoodGlow } from "@/contexts/mood-glow-context";
 import { useLocation, useSearch } from "wouter";
-import { useGetProfile, useGetTodayMood, useLogMood, useGeneratePlan } from "@workspace/api-client-react";
+import { useGetProfile, useGetTodayMood, useLogMood, useGeneratePlan, getGetTodayMoodQueryKey } from "@workspace/api-client-react";
 import { Layout } from "@/components/layout";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, ChevronRight } from "lucide-react";
@@ -69,8 +69,8 @@ export default function Home() {
 
   const forceCheckin = new URLSearchParams(search).get("force") === "1";
 
-  const { data: profile, isLoading: isProfileLoading } = useGetProfile({ query: { retry: false } });
-  const { data: todayMood, isLoading: isMoodLoading } = useGetTodayMood({ query: { retry: false, enabled: !!profile } });
+  const { data: profile, isLoading: isProfileLoading } = useGetProfile();
+  const { data: todayMood, isLoading: isMoodLoading } = useGetTodayMood({ query: { queryKey: getGetTodayMoodQueryKey(), enabled: !!profile } });
 
   const logMood = useLogMood();
   const generatePlan = useGeneratePlan();

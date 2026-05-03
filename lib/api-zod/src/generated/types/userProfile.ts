@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { UserProfileSubjectChapters } from "./userProfileSubjectChapters";
+import type { UserProfileSubjectGoals } from "./userProfileSubjectGoals";
+import type { UserProfileSubjectMarks } from "./userProfileSubjectMarks";
 
 export interface UserProfile {
   id: number;
@@ -16,5 +18,8 @@ export interface UserProfile {
   deadlines: string[];
   dailyStudyHours: number;
   subjectChapters: UserProfileSubjectChapters;
+  subjectMarks: UserProfileSubjectMarks;
+  subjectGoals: UserProfileSubjectGoals;
+  preferredModel: string;
   createdAt: string;
 }

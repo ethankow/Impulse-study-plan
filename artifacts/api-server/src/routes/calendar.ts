@@ -32,7 +32,7 @@ router.post("/calendar-events", requireAuth, async (req, res): Promise<void> => 
 
 router.delete("/calendar-events/:id", requireAuth, async (req, res): Promise<void> => {
   const userId = (req as any).userId as string;
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id));
   if (isNaN(id)) {
     res.status(400).json({ error: "Invalid id" });
     return;

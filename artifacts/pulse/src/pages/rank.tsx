@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   useGetDashboardSummary,
   useGetProfile,
@@ -19,7 +19,7 @@ interface CharacterDef {
   name: string;
   label: string;
   bg: string;
-  Icon: () => JSX.Element;
+  Icon: () => React.ReactElement;
 }
 
 function DuckIcon() {
