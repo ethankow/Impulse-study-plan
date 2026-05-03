@@ -3,10 +3,10 @@ import { useGetTodayMood } from "@workspace/api-client-react";
 import { useClerk } from "@clerk/react";
 
 const MOOD_COLORS: Record<string, string> = {
-  motivated: "#00c9a7",
+  motivated: "#fb8216",
   okay:      "#84cc16",
   neutral:   "#64748b",
-  stressed:  "#f59e0b",
+  stressed:  "#f43f5e",
   tired:     "#a855f7",
 };
 

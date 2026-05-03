@@ -17,10 +17,10 @@ import {
 } from "@/components/session-window-picker";
 
 const MOODS = [
-  { value: "motivated", label: "Motivated", sub: "Ready to crush it",      color: "bg-teal-500/8   text-teal-400   border-teal-500/30   hover:bg-teal-500/14   hover:border-teal-500/55",   glow: "0 0 18px rgba(0,201,167,0.28)",    iconColor: "#00c9a7" },
+  { value: "motivated", label: "Motivated", sub: "Ready to crush it",      color: "bg-orange-500/8  text-orange-400  border-orange-500/30  hover:bg-orange-500/14  hover:border-orange-500/55",  glow: "0 0 20px rgba(251,130,22,0.32)",   iconColor: "#fb8216" },
   { value: "okay",      label: "Okay",      sub: "Feeling pretty good",    color: "bg-lime-500/8   text-lime-400   border-lime-500/28   hover:bg-lime-500/14   hover:border-lime-500/52",   glow: "0 0 16px rgba(132,204,22,0.22)",   iconColor: "#84cc16" },
   { value: "neutral",   label: "Neutral",   sub: "Just getting through",   color: "bg-slate-500/8  text-slate-400  border-slate-500/25  hover:bg-slate-500/14  hover:border-slate-500/48",  glow: "0 0 14px rgba(100,116,139,0.20)",  iconColor: "#64748b" },
-  { value: "stressed",  label: "Stressed",  sub: "A lot on my plate",      color: "bg-amber-500/8  text-amber-400  border-amber-500/28  hover:bg-amber-500/14  hover:border-amber-500/52",  glow: "0 0 16px rgba(245,158,11,0.24)",   iconColor: "#f59e0b" },
+  { value: "stressed",  label: "Stressed",  sub: "A lot on my plate",      color: "bg-rose-500/8   text-rose-400   border-rose-500/28   hover:bg-rose-500/14   hover:border-rose-500/52",   glow: "0 0 16px rgba(244,63,94,0.24)",    iconColor: "#f43f5e" },
   { value: "tired",     label: "Tired",     sub: "Low energy today",       color: "bg-purple-500/8 text-purple-400 border-purple-500/25 hover:bg-purple-500/14 hover:border-purple-500/48", glow: "0 0 14px rgba(168,85,247,0.22)",   iconColor: "#a855f7" },
 ] as const;
 
