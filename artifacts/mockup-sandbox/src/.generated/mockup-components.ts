@@ -5,5 +5,8 @@ export const modules: ModuleMap = {
   "./components/mockups/checkin/AmbientIcons.tsx": () => import("../components/mockups/checkin/AmbientIcons.tsx"),
   "./components/mockups/checkin/AmbientPills.tsx": () => import("../components/mockups/checkin/AmbientPills.tsx"),
   "./components/mockups/checkin/Journal.tsx": () => import("../components/mockups/checkin/Journal.tsx"),
-  "./components/mockups/checkin/Signal.tsx": () => import("../components/mockups/checkin/Signal.tsx")
+  "./components/mockups/checkin/Signal.tsx": () => import("../components/mockups/checkin/Signal.tsx"),
+  "./components/mockups/plan-bg/OptionA.tsx": () => import("../components/mockups/plan-bg/OptionA.tsx"),
+  "./components/mockups/plan-bg/OptionB.tsx": () => import("../components/mockups/plan-bg/OptionB.tsx"),
+  "./components/mockups/plan-bg/OptionC.tsx": () => import("../components/mockups/plan-bg/OptionC.tsx")
 };
