@@ -135,11 +135,21 @@ export default function AmbientCheckIn() {
                   transform: isHovered ? 'translateY(-10px)' : (isSelected ? 'translateY(-20px)' : 'translateY(0)'),
                 }}
               >
-                <span className="text-6xl mb-4 transition-transform duration-500 group-hover:scale-110 group-active:scale-95">
-                  {mood.emoji}
-                </span>
-                <span className="text-white font-medium text-lg mb-1">{mood.label}</span>
-                <span className="text-white/50 text-xs font-medium uppercase tracking-wider">{mood.subLabel}</span>
+                <div
+                  className="mb-5 transition-all duration-500 group-hover:scale-110"
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: '50%',
+                    background: `radial-gradient(circle at 38% 38%, ${mood.color}ff 0%, ${mood.color}88 45%, ${mood.color}22 100%)`,
+                    boxShadow: isHovered || isSelected
+                      ? `0 0 24px 6px ${mood.color}55, 0 0 6px 1px ${mood.color}cc`
+                      : `0 0 10px 2px ${mood.color}33`,
+                    transition: 'box-shadow 0.5s ease, transform 0.5s ease',
+                  }}
+                />
+                <span className="text-white font-semibold text-base mb-1 tracking-wide">{mood.label}</span>
+                <span className="text-white/45 text-xs font-medium uppercase tracking-widest">{mood.subLabel}</span>
               </button>
             );
           })}
