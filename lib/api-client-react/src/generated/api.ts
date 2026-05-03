@@ -32,6 +32,7 @@ import type {
   GetCalendarEventsParams,
   GetHabitLogsParams,
   GetMoodLogsParams,
+  GetPlanSessionParams,
   GetTasksParams,
   Habit,
   HabitLog,
@@ -42,6 +43,7 @@ import type {
   QuizQuestion,
   ReorderTasksBody,
   SendChatMessageBody,
+  StudySession,
   SwapTaskBody,
   Task,
   UpdateProfileBody,
@@ -2071,6 +2073,100 @@ export const useGeneratePlan = <
 > => {
   return useMutation(getGeneratePlanMutationOptions(options));
 };
+
+/**
+ * @summary Get the study session window for a given date
+ */
+export const getGetPlanSessionUrl = (params?: GetPlanSessionParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/plan/session?${stringifiedParams}`
+    : `/api/plan/session`;
+};
+
+export const getPlanSession = async (
+  params?: GetPlanSessionParams,
+  options?: RequestInit,
+): Promise<StudySession> => {
+  return customFetch<StudySession>(getGetPlanSessionUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPlanSessionQueryKey = (params?: GetPlanSessionParams) => {
+  return [`/api/plan/session`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetPlanSessionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPlanSession>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetPlanSessionParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPlanSession>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPlanSessionQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlanSession>>> = ({
+    signal,
+  }) => getPlanSession(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPlanSession>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPlanSessionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPlanSession>>
+>;
+export type GetPlanSessionQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get the study session window for a given date
+ */
+
+export function useGetPlanSession<
+  TData = Awaited<ReturnType<typeof getPlanSession>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetPlanSessionParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPlanSession>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPlanSessionQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Swap a too-hard task for an easier alternative

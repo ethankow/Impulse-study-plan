@@ -420,6 +420,22 @@ export const GeneratePlanResponseItem = zod.object({
 export const GeneratePlanResponse = zod.array(GeneratePlanResponseItem);
 
 /**
+ * @summary Get the study session window for a given date
+ */
+export const GetPlanSessionQueryParams = zod.object({
+  date: zod.coerce.string().optional(),
+});
+
+export const GetPlanSessionResponse = zod.object({
+  id: zod.number(),
+  date: zod.string(),
+  sessionStart: zod.string().nullish(),
+  sessionEnd: zod.string().nullish(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
  * @summary Swap a too-hard task for an easier alternative
  */
 export const SwapTaskBody = zod.object({

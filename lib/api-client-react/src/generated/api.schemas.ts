@@ -314,6 +314,15 @@ export interface SendChatMessageBody {
   content: string;
 }
 
+export interface StudySession {
+  id: number;
+  date: string;
+  sessionStart?: string | null;
+  sessionEnd?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type GeneratePlanBodyMood =
   (typeof GeneratePlanBodyMood)[keyof typeof GeneratePlanBodyMood];
 
@@ -438,6 +447,13 @@ export type GetTasksParams = {
 
 export type GetHabitLogsParams = {
   days?: number;
+};
+
+export type GetPlanSessionParams = {
+  /**
+   * Date in YYYY-MM-DD format, defaults to today
+   */
+  date?: string;
 };
 
 export type GetCalendarEventsParams = {

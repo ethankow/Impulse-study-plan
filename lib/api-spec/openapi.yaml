@@ -476,6 +476,31 @@ paths:
                 items:
                   $ref: "#/components/schemas/Task"
 
+  /plan/session:
+    get:
+      operationId: getPlanSession
+      tags: [tasks]
+      summary: Get the study session window for a given date
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+            description: "Date in YYYY-MM-DD format, defaults to today"
+      responses:
+        "200":
+          description: Study session window for the date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudySession"
+        "404":
+          description: No session found for the date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /plan/swap-task:
     post:
       operationId: swapTask
@@ -1017,6 +1042,29 @@ components:
           type: string
       required:
         - content
+
+    StudySession:
+      type: object
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        sessionStart:
+          type: string
+          nullable: true
+        sessionEnd:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - date
+        - createdAt
+        - updatedAt
 
     GeneratePlanBody:
       type: object

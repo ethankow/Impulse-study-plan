@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, tasksTable, moodLogsTable, usersTable } from "@workspace/db";
+import { db, tasksTable, moodLogsTable, usersTable, studySessionsTable } from "@workspace/db";
 import {
   CreateTasksBody,
   UpdateTaskStatusBody,
@@ -100,6 +100,24 @@ router.patch("/tasks/:id/status", requireAuth, async (req, res): Promise<void> =
   res.json(task);
 });
 
+router.get("/plan/session", requireAuth, async (req, res): Promise<void> => {
+  const userId = (req as any).userId as string;
+  const dateParam = typeof req.query.date === "string" ? req.query.date : todayDate();
+
+  const [session] = await db
+    .select()
+    .from(studySessionsTable)
+    .where(and(eq(studySessionsTable.clerkUserId, userId), eq(studySessionsTable.date, dateParam)))
+    .limit(1);
+
+  if (!session) {
+    res.status(404).json({ error: "No session found for the date" });
+    return;
+  }
+
+  res.json(session);
+});
+
 router.post("/plan/generate", requireAuth, async (req, res): Promise<void> => {
   const userId = (req as any).userId as string;
   const parsed = GeneratePlanBody.safeParse(req.body);
@@ -180,8 +198,6 @@ router.post("/plan/generate", requireAuth, async (req, res): Promise<void> => {
     sessionEnd: parsed.data.sessionEnd,
   });
 
-  await db.delete(tasksTable).where(and(eq(tasksTable.clerkUserId, userId), eq(tasksTable.date, parsed.data.date)));
-
   const rows = taskInputs.map((t, i) => ({
     clerkUserId: userId,
     date: parsed.data.date,
@@ -195,11 +211,34 @@ router.post("/plan/generate", requireAuth, async (req, res): Promise<void> => {
     swapCount: 0,
     sortOrder: i,
     manuallyEdited: false,
-    sessionStart: parsed.data.sessionStart ?? null,
-    sessionEnd: parsed.data.sessionEnd ?? null,
   }));
 
-  const inserted = await db.insert(tasksTable).values(rows).returning();
+  // Persist the session window and tasks atomically so a partial failure
+  // cannot leave a session row without tasks or vice-versa.
+  const inserted = await db.transaction(async (tx) => {
+    await tx.delete(tasksTable).where(and(eq(tasksTable.clerkUserId, userId), eq(tasksTable.date, parsed.data.date)));
+
+    // Upsert the session window once for this (user, date) — single source of truth.
+    await tx
+      .insert(studySessionsTable)
+      .values({
+        clerkUserId: userId,
+        date: parsed.data.date,
+        sessionStart: parsed.data.sessionStart ?? null,
+        sessionEnd: parsed.data.sessionEnd ?? null,
+      })
+      .onConflictDoUpdate({
+        target: [studySessionsTable.clerkUserId, studySessionsTable.date],
+        set: {
+          sessionStart: parsed.data.sessionStart ?? null,
+          sessionEnd: parsed.data.sessionEnd ?? null,
+          updatedAt: new Date(),
+        },
+      });
+
+    return tx.insert(tasksTable).values(rows).returning();
+  });
+
   res.json(inserted);
 });
 

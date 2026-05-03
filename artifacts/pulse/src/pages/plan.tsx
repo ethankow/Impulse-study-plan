@@ -17,6 +17,7 @@ import {
   useCreateHabit,
   getGetHabitLogsQueryKey,
   getGetHabitsQueryKey,
+  useGetPlanSession,
 } from "@workspace/api-client-react";
 import type { Task } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -679,6 +680,7 @@ export default function Plan() {
   const { data: profile, isLoading: profileLoading } = useGetProfile();
   const { data: todayMood } = useGetTodayMood();
   const { data: tasks = [], isLoading: tasksLoading } = useGetTasks({ date: today });
+  const { data: planSession } = useGetPlanSession({ date: today });
   const updateStatus = useUpdateTaskStatus();
   const swapTask = useSwapTask();
   const updateTask = useUpdateTask();
@@ -890,9 +892,9 @@ export default function Plan() {
   const mood = todayMood ? MOOD_LABELS[todayMood.mood] : null;
   const currentTask = displayTasks[currentIndex] ?? null;
 
-  // Session window — read from the first task (all tasks share the same window)
-  const sessionStart = orderedTasks.find((t) => t.sessionStart)?.sessionStart ?? null;
-  const sessionEnd = orderedTasks.find((t) => t.sessionEnd)?.sessionEnd ?? null;
+  // Session window — read from the dedicated study_sessions table (one row per day).
+  const sessionStart = planSession?.sessionStart ?? null;
+  const sessionEnd = planSession?.sessionEnd ?? null;
   const sessionLabel = (() => {
     if (!sessionStart || !sessionEnd) return null;
     const fmt = (s: string) => {
