@@ -395,7 +395,7 @@ export default function Coach() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="editorial-label mb-1">YOUR ACADEMIC ASSISTANT</p>
-                <h1 className="text-2xl font-bold font-serif">AI Coach</h1>
+                <h1 className="text-2xl font-bold font-serif">THE IMPULSER</h1>
                 <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
                   <span
                     className="inline-block w-1.5 h-1.5 rounded-full"

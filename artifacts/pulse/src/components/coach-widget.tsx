@@ -227,7 +227,7 @@ export function CoachWidget() {
                 <Bot className="w-3.5 h-3.5" style={{ color: currentModel.color }} />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold leading-none text-foreground">AI Coach</p>
+                <p className="text-sm font-semibold leading-none text-foreground">THE IMPULSER</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1">
                   <span className="inline-block w-1 h-1 rounded-full" style={{ background: currentModel.color }} />
                   {currentModel.name}
