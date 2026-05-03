@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { useCreateProfile, useUpdateProfile } from "@workspace/api-client-react";
+import { useCreateProfile, useUpdateProfile, useGetProfile } from "@workspace/api-client-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
@@ -72,7 +72,14 @@ export default function Onboarding() {
 
   const createProfile = useCreateProfile();
   const updateProfile = useUpdateProfile();
+  const { data: existingProfile, isLoading: isProfileLoading } = useGetProfile();
   const subjectChoices = useMemo(() => (educationSystem ? SYSTEM_SUBJECTS[educationSystem] : []), [educationSystem]);
+
+  useEffect(() => {
+    if (!isProfileLoading && existingProfile) {
+      setLocation("/home");
+    }
+  }, [existingProfile, isProfileLoading, setLocation]);
 
   const toggleSubject = (subject: string) => {
     setSubjects((prev) => {
@@ -150,7 +157,11 @@ export default function Onboarding() {
       toast({ title: `Welcome to Impulse, ${name}! 🎉` });
       setLocation("/home");
     } catch (err: any) {
-      const msg = err?.response?.data?.error || "Failed to create profile";
+      if (err?.data?.error === "Profile already exists") {
+        setLocation("/home");
+        return;
+      }
+      const msg = err?.data?.error || err?.message || "Failed to create profile";
       toast({ title: msg, variant: "destructive" });
     }
   };
