@@ -84,8 +84,8 @@ export default function LandingPage() {
             AI-powered student companion
           </div>
           <h1 className="font-serif text-5xl md:text-7xl font-black mb-6 leading-[0.95] tracking-tight" style={{ color: "hsl(var(--foreground))" }}>
-            Study smarter.<br />
-            <span style={{ color: "#00c9a7", textShadow: "0 0 40px rgba(0,201,167,0.4)" }}>Not harder.</span>
+            Your brain changes daily.<br />
+            <span style={{ color: "#00c9a7", textShadow: "0 0 40px rgba(0,201,167,0.4)" }}>Your study plan should too.</span>
           </h1>
           <p className="text-lg md:text-xl max-w-xl mx-auto mb-10 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
             Impulse builds your daily study plan around your mood, deadlines, and weak spots — so every session counts.
