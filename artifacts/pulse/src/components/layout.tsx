@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import { SidebarNav } from "./sidebar-nav";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
+import { useMoodGlow } from "@/contexts/mood-glow-context";
 
 export function Layout({
   children,
@@ -15,11 +16,26 @@ export function Layout({
   fullscreen?: boolean;
 }) {
   const [location] = useLocation();
+  const { glowColor } = useMoodGlow();
+
+  const moodGlow = (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0"
+      style={{
+        background: glowColor
+          ? `radial-gradient(ellipse 120% 60% at 50% 100%, ${glowColor}45 0%, ${glowColor}20 45%, transparent 70%)`
+          : `radial-gradient(ellipse 120% 60% at 50% 100%, rgba(0,201,167,0.10) 0%, transparent 65%)`,
+        transition: "background 1s ease",
+      }}
+    />
+  );
 
   if (!showNav || fullscreen) {
     return (
       <div className="min-h-screen w-full bg-background flex items-center justify-center relative overflow-hidden">
         <div className="aurora-blob" aria-hidden="true" />
+        {moodGlow}
         <AnimatePresence mode="wait">
           <motion.main
             key={location}
@@ -39,6 +55,7 @@ export function Layout({
   return (
     <div className="min-h-screen w-full bg-background flex relative overflow-hidden">
       <div className="aurora-blob" aria-hidden="true" />
+      {moodGlow}
       <SidebarNav />
       <div className="flex-1 flex flex-col ml-56 relative z-10">
         <AnimatePresence mode="wait">

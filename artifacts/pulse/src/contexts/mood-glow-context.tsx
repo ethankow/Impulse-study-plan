@@ -11,10 +11,12 @@ const MOOD_COLORS: Record<string, string> = {
 };
 
 interface MoodGlowContextValue {
+  glowColor: string | null;
   setOverrideColor: (color: string | null) => void;
 }
 
 const MoodGlowContext = createContext<MoodGlowContextValue>({
+  glowColor: null,
   setOverrideColor: () => {},
 });
 
@@ -33,17 +35,7 @@ export function MoodGlowProvider({ children }: { children: ReactNode }) {
   const glowColor = overrideColor ?? todayColor;
 
   return (
-    <MoodGlowContext.Provider value={{ setOverrideColor }}>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0"
-        style={{
-          background: glowColor
-            ? `radial-gradient(ellipse 100% 55% at 50% 100%, ${glowColor}28 0%, ${glowColor}0d 50%, transparent 70%)`
-            : `radial-gradient(ellipse 100% 55% at 50% 100%, rgba(0,201,167,0.05) 0%, transparent 60%)`,
-          transition: "background 1s ease",
-        }}
-      />
+    <MoodGlowContext.Provider value={{ setOverrideColor, glowColor }}>
       {children}
     </MoodGlowContext.Provider>
   );
