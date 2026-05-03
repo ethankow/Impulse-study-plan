@@ -902,7 +902,15 @@ export default function Plan() {
       const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
       return `${h12}:${min} ${period}`;
     };
-    return `${fmt(sessionStart)} – ${fmt(sessionEnd)}`;
+    const toMin = (s: string) => {
+      const m = s.match(/^(\d{1,2}):(\d{2})$/);
+      return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : 0;
+    };
+    const mins = Math.max(0, toMin(sessionEnd) - toMin(sessionStart));
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    const dur = h > 0 && m > 0 ? `${h}h ${m}m` : h > 0 ? `${h}h` : `${m}m`;
+    return `${fmt(sessionStart)} – ${fmt(sessionEnd)} · ${dur}`;
   })();
 
   // End-of-session modal state — first the user logs how the session went,
@@ -985,20 +993,22 @@ export default function Plan() {
                   {mood.emoji} {mood.label}
                 </span>
               )}
-              <Button variant="outline" size="sm" className="rounded-md text-xs h-8" onClick={handleRegenerate}>
-                <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
-                Regenerate
-              </Button>
               {orderedTasks.length > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-md text-xs h-8"
-                  onClick={openEndOfDayModal}
-                  data-testid="wrap-session-header"
-                >
-                  Wrap up session
-                </Button>
+                <>
+                  <Button variant="outline" size="sm" className="rounded-md text-xs h-8" onClick={handleRegenerate}>
+                    <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                    Regenerate
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-md text-xs h-8"
+                    onClick={openEndOfDayModal}
+                    data-testid="wrap-session-header"
+                  >
+                    Wrap up session
+                  </Button>
+                </>
               )}
               <Button size="sm" className="rounded-md text-xs h-8" onClick={() => setLocation("/home?force=1")}>
                 <CalendarDays className="w-3.5 h-3.5 mr-1.5" />

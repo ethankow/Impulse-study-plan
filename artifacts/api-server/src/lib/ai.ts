@@ -331,7 +331,7 @@ Return ONLY a valid JSON array with no other text:
     tasks = JSON.parse(jsonMatch[0]) as TaskInput[];
   } catch (err) {
     logger.error({ err, responseText }, "Failed to parse plan from AI");
-    return getFallbackPlan(ctx.mood, ctx.dailyStudyHours);
+    return getFallbackPlan(ctx.mood, ctx.dailyStudyHours, sessionMinutes);
   }
 
   // ── Post-processing: enforce exclusive focus subject mode ────────
@@ -762,8 +762,13 @@ Return ONLY a valid JSON array, no markdown:
   }
 }
 
-function getFallbackPlan(mood: string, dailyStudyHours = 4): TaskInput[] {
-  const sessionLen = Math.max(20, Math.round((dailyStudyHours * 60) / 6));
+function getFallbackPlan(
+  mood: string,
+  dailyStudyHours = 4,
+  sessionMinutes: number | null = null,
+): TaskInput[] {
+  const totalMinutes = sessionMinutes ?? dailyStudyHours * 60;
+  const sessionLen = Math.max(15, Math.round(totalMinutes / 6));
   const baseplan: TaskInput[] = [
     { title: "Review notes", subject: "General", type: "study", duration_minutes: sessionLen, difficulty: "easy", description: "Flip through your most recent notes to warm up your brain." },
     { title: "Drink water and stretch", subject: "Wellness", type: "wellbeing", duration_minutes: 5, difficulty: "easy", description: "Hydrate and do a quick stretch to stay energized." },

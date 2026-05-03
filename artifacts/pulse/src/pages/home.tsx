@@ -141,7 +141,7 @@ export default function Home() {
       <div className="flex-1 flex flex-col items-center justify-center min-h-screen px-8 py-12">
         <div className="w-full max-w-lg">
           <AnimatePresence mode="wait">
-            {step === "mood" ? (
+            {step === "mood" && (
               <motion.div
                 key="mood"
                 initial={{ opacity: 0, x: -24 }}
@@ -186,7 +186,8 @@ export default function Home() {
                   ))}
                 </div>
               </motion.div>
-            ) : (
+            )}
+            {step === "subjects" && (
               <motion.div
                 key="subjects"
                 initial={{ opacity: 0, x: 24 }}
