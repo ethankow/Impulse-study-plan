@@ -14,11 +14,11 @@ import { useToast } from "@/hooks/use-toast";
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Plus, Zap, X, Target, BookOpen } from "lucide-react";
 import { format } from "date-fns";
 
-const LEVELS = ["Primary", "Lower Secondary", "Upper Secondary", "Pre-University", "University", "Professional"];
+const LEVELS = ["Primary", "Lower Secondary", "Upper Secondary"];
 const EDUCATION_SYSTEMS = ["SPM", "IGCSE"] as const;
 const SYSTEM_SUBJECTS: Record<string, string[]> = {
-  SPM: ["Bahasa Melayu", "English", "Mathematics", "Additional Mathematics", "Sejarah", "Science", "Physics", "Chemistry", "Biology", "Geography", "Accounts", "Economics", "Business", "Art", "Islamic Studies"],
-  IGCSE: ["English", "Mathematics", "Additional Mathematics", "Biology", "Chemistry", "Physics", "Business Studies", "Economics", "Computer Science", "History", "Geography", "Art & Design", "Malay", "Chinese", "French"],
+  SPM: ["Bahasa Melayu", "English First Language", "English Second Language", "Mandarin Second Language", "Mandarin Foreign Language", "Malay Foreign Language", "Mathematics", "Additional Mathematics", "Sejarah", "Science", "Physics", "Chemistry", "Biology", "Geography", "Accounts", "Economics", "Business", "Art", "Islamic Studies"],
+  IGCSE: ["English First Language", "English Second Language", "Mandarin Second Language", "Mandarin Foreign Language", "Malay Foreign Language", "Mathematics", "Additional Mathematics", "Biology", "Chemistry", "Physics", "Business Studies", "Economics", "Computer Science", "History", "Geography", "Art & Design"],
 };
 const CHAPTER_SUGGESTIONS: Record<string, string[]> = {
   Mathematics: ["Algebra", "Calculus", "Trigonometry", "Statistics", "Geometry", "Vectors", "Complex Numbers", "Probability"],

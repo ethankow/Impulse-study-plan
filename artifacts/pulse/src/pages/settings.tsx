@@ -22,8 +22,8 @@ import {
 const LEVELS = ["Primary", "Lower Secondary", "Upper Secondary"];
 const EDUCATION_SYSTEMS = ["SPM", "IGCSE"] as const;
 const SYSTEM_SUBJECTS: Record<string, string[]> = {
-  SPM: ["Bahasa Melayu", "English", "Mathematics", "Additional Mathematics", "Sejarah", "Science", "Physics", "Chemistry", "Biology", "Geography", "Accounts", "Economics", "Business", "Art", "Islamic Studies"],
-  IGCSE: ["English", "Mathematics", "Additional Mathematics", "Biology", "Chemistry", "Physics", "Business Studies", "Economics", "Computer Science", "History", "Geography", "Art & Design", "Malay", "Chinese", "French"],
+  SPM: ["Bahasa Melayu", "English First Language", "English Second Language", "Mandarin Second Language", "Mandarin Foreign Language", "Malay Foreign Language", "Mathematics", "Additional Mathematics", "Sejarah", "Science", "Physics", "Chemistry", "Biology", "Geography", "Accounts", "Economics", "Business", "Art", "Islamic Studies"],
+  IGCSE: ["English First Language", "English Second Language", "Mandarin Second Language", "Mandarin Foreign Language", "Malay Foreign Language", "Mathematics", "Additional Mathematics", "Biology", "Chemistry", "Physics", "Business Studies", "Economics", "Computer Science", "History", "Geography", "Art & Design"],
 };
 
 export default function Settings() {
