@@ -47,3 +47,11 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Environment secrets — never commit real env files
+.env
+.env.local
+.env.*.local
+
+# Docker build artifacts
+docker-compose.override.yml
