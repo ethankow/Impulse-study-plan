@@ -19,7 +19,7 @@ router.get("/subjects/stats", requireAuth, async (req, res): Promise<void> => {
   const statsMap: Record<string, { totalTasks: number; completedTasks: number; minutesStudied: number }> = {};
 
   for (const task of tasks) {
-    if (task.subject === "Wellness" || task.subject === "Break" || task.type !== "study") continue;
+    if (task.type !== "study") continue;
     if (!statsMap[task.subject]) {
       statsMap[task.subject] = { totalTasks: 0, completedTasks: 0, minutesStudied: 0 };
     }

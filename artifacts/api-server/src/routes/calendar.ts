@@ -19,13 +19,30 @@ router.get("/calendar-events", requireAuth, async (req, res): Promise<void> => {
 router.post("/calendar-events", requireAuth, async (req, res): Promise<void> => {
   const userId = (req as any).userId as string;
   const { date, title, subject, type, color, startTime } = req.body;
-  if (!date || !title || !type) {
-    res.status(400).json({ error: "date, title, and type are required" });
+  if (!date || typeof date !== "string") {
+    res.status(400).json({ error: "date is required and must be a string" });
+    return;
+  }
+  if (!title || typeof title !== "string" || title.trim().length === 0) {
+    res.status(400).json({ error: "title is required" });
+    return;
+  }
+  const VALID_TYPES = ["study", "exam", "homework", "reminder"];
+  if (!type || !VALID_TYPES.includes(type)) {
+    res.status(400).json({ error: `type must be one of: ${VALID_TYPES.join(", ")}` });
     return;
   }
   const [event] = await db
     .insert(calendarEventsTable)
-    .values({ clerkUserId: userId, date, title, subject: subject ?? null, type, color: color ?? null, startTime: startTime ?? null })
+    .values({
+      clerkUserId: userId,
+      date: date.trim(),
+      title: title.trim(),
+      subject: typeof subject === "string" ? subject.trim() : null,
+      type,
+      color: typeof color === "string" ? color.trim() : null,
+      startTime: typeof startTime === "string" ? startTime.trim() : null,
+    })
     .returning();
   res.status(201).json(event);
 });

@@ -294,6 +294,8 @@ router.post("/plan/swap-task", requireAuth, async (req, res): Promise<void> => {
     description: replacement.description,
     status: "pending",
     swapCount: 0,
+    sortOrder: originalTask.sortOrder ?? 999,
+    manuallyEdited: false,
   }).returning();
 
   res.json(inserted);
@@ -306,12 +308,14 @@ router.patch("/tasks/reorder", requireAuth, async (req, res): Promise<void> => {
     return;
   }
 
-  for (const { id, sortOrder } of parsed.data.tasks) {
-    await db
-      .update(tasksTable)
-      .set({ sortOrder, manuallyEdited: true })
-      .where(eq(tasksTable.id, id));
-  }
+  await db.transaction(async (tx) => {
+    for (const { id, sortOrder } of parsed.data.tasks) {
+      await tx
+        .update(tasksTable)
+        .set({ sortOrder, manuallyEdited: true })
+        .where(eq(tasksTable.id, id));
+    }
+  });
 
   res.json({ ok: true });
 });
